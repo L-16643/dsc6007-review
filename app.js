@@ -104,6 +104,7 @@ function nearly(input, expected) {
 
 function bindDp() {
   const form = document.getElementById("dp-form");
+  if (!form) return;
   const expected = { j10: 0, u10: 0, j11: 2, u11: 0, j12: 6, u12: 0, j0: 3, u0: 0 };
   form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -122,6 +123,7 @@ function bindDp() {
 
 function bindFa() {
   const form = document.getElementById("fa-form");
+  if (!form) return;
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const data = new FormData(form);
@@ -187,6 +189,7 @@ const QUIZ = [
 
 function bindQuiz() {
   const root = document.getElementById("quiz");
+  if (!root) return;
   QUIZ.forEach((item, index) => {
     const li = document.createElement("li");
     const p = document.createElement("p");
@@ -233,21 +236,36 @@ function bindChecks() {
   });
 }
 
-let sppIndex = 0;
-document.getElementById("spp-prev").addEventListener("click", () => {
-  sppIndex = Math.max(0, sppIndex - 1);
-  renderSpp(sppIndex);
-});
-document.getElementById("spp-next").addEventListener("click", () => {
-  sppIndex = Math.min(SPP_STEPS.length - 1, sppIndex + 1);
-  renderSpp(sppIndex);
-});
-
-renderSpp(0);
+const sppPrev = document.getElementById("spp-prev");
+const sppNext = document.getElementById("spp-next");
+if (sppPrev && sppNext) {
+  let sppIndex = 0;
+  sppPrev.addEventListener("click", () => {
+    sppIndex = Math.max(0, sppIndex - 1);
+    renderSpp(sppIndex);
+  });
+  sppNext.addEventListener("click", () => {
+    sppIndex = Math.min(SPP_STEPS.length - 1, sppIndex + 1);
+    renderSpp(sppIndex);
+  });
+  renderSpp(0);
+}
 bindDp();
 bindFa();
 bindQuiz();
 bindChecks();
+
+const readbar = document.getElementById("readbar");
+if (readbar) {
+  const onScroll = () => {
+    const root = document.documentElement;
+    const max = root.scrollHeight - root.clientHeight;
+    const ratio = max > 0 ? root.scrollTop / max : 0;
+    readbar.style.width = `${Math.max(0, Math.min(1, ratio)) * 100}%`;
+  };
+  onScroll();
+  document.addEventListener("scroll", onScroll, { passive: true });
+}
 
 if (window.renderMathInElement) {
   renderMathInElement(document.body, {

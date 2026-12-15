@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>最短路 · DSC6007</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,460;8..60,560&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site">
+    <a class="brand" href="index.html">DSC6007 <span>学习手册</span></a>
+    <nav>
+      <a href="index.html">目录</a>
+      <a href="dp.html">动态规划</a>
+      <a href="spp.html" aria-current="page">最短路</a>
+      <a href="fa.html">函数近似</a>
+      <a href="pg.html">策略梯度</a>
+    </nav>
+  </header>
+  <div id="readbar"></div>
+  <div class="sheet">
+    <aside class="toc">
+      <p>本章</p>
+      <a href="#why">为什么是最短路</a>
+      <a href="#label">标签在记什么</a>
+      <a href="#algo">一次松弛</a>
+      <a href="#proof">三句证明</a>
+      <a href="#rules">取出谁</a>
+      <a href="#demo">逐步看一条路</a>
+    </aside>
+    <article>
+      <p class="kicker">第 02 章 · 讲义 2，页脚 48–70</p>
+      <h1>最短路</h1>
+      <p class="meta">要会做的事：维护 \(d_i\) 和 UPPER，用 \(d_i+a_{ij}\lt\min\{d_j,\mathrm{UPPER}\}\) 决定改不改标签。能说出没有负环时算法会停，以及 A* 改的是和 UPPER 的比较。</p>
+
+      <h2 id="why">为什么确定性系统变成最短路</h2>
+      <p>没有随机 \(w\) 时，从起点到终点的每条控制序列都是图上的一条路，阶段代价是边权。最小总代价就是最短路。动态规划在分层图上从终点往回算；label correcting 从起点往前搜，两种写法在问同一件事：到这里的最短长度是多少。</p>
+      <p>图上要有一个起点 \(s\) 和一个终点 \(t\)。\(a_{ij}\) 是 \(i\) 到 \(j\) 的边权，没有边就当成 \(\infty\)。下面的正确性依赖「没有负环」。有负环时，绕圈可以让长度无限下降，最短路本身就没有意义。</p>
+
+      <h2 id="label">标签在记什么</h2>
+      <p>\(d_i\) 不是最终答案，是「目前已经发现的、从 \(s\) 到 \(i\) 的某条路的长度」。一开始 \(d_s=0\)，其余 \(d_i=\infty\)。UPPER 是目前已发现的、从 \(s\) 到 \(t\) 的最好长度，一开始是 \(\infty\)。</p>
+      <p>OPEN 里放还没检查出边的节点。一个节点的标签变小，说明发现了更短的来路，它必须再进 OPEN，因为它的出边也可能把后面的节点改短。这就是 correcting：标签允许被改好多次。</p>
+
+      <h2 id="algo">一次松弛</h2>
+      <ol class="steps">
+        <li>令 \(d_s=0\)，\(d_i=\infty\)（\(i\neq s\)），\(\mathrm{UPPER}=\infty\)。把 \(s\) 放进 OPEN。</li>
+        <li>从 OPEN 取出一个节点 \(i\)。对它的每个后继 \(j\)，检查 \(d_i+a_{ij}\lt\min\{d_j,\mathrm{UPPER}\}\)。</li>
+        <li>若成立：令 \(d_j\leftarrow d_i+a_{ij}\)，并把 \(i\) 记成 \(j\) 的父节点。</li>
+        <li>\(j\neq t\) 时，若 \(j\) 不在 OPEN 里，把它放进去。\(j=t\) 时，令 \(\mathrm{UPPER}=d_t\)。终点不必进 OPEN。</li>
+        <li>OPEN 空了就停。若存在 \(s\) 到 \(t\) 的路，UPPER 就是最短路长度；父指针把这条路指出来。</li>
+      </ol>
+      <p>比较里的 \(\min\{d_j,\mathrm{UPPER}\}\) 有两层意思。小于 \(d_j\) 才是真正更短的到 \(j\) 的路。小于 UPPER 才可能成为通往终点的有用前缀：一条已经比「目前最好的到终点的路」更长的前缀，接上非负的后续也不会更好。课程在非负权的图上使用这个检验。</p>
+
+      <h2 id="proof">三句证明</h2>
+      <p>讲义页脚 57–59 把正确性拆成三句，practice set 标成 optional，但每句都很短。</p>
+      <ul class="clean">
+        <li><b>会停。</b> \(j\) 每次进入 OPEN，\(d_j\) 都严格变小，而且等于某条 \(s\to j\) 路的长度。没有负环时，比第一次有限标签更短的路只有有限条，所以标签不能无限下降。</li>
+        <li><b>根本没有路。</b> 若存在指向 \(t\) 的边 \((i,t)\)，而 \(i\) 又能进入 OPEN，那么 \(s\) 就能到 \(t\)。所以这些 \(i\) 都进不了 OPEN，UPPER 保持初始的 \(\infty\)。</li>
+        <li><b>有路时 UPPER 正好是最短长度。</b> 设最短路是 \((s,j_1,\ldots,j_k,t)\)。它的每一段前缀也是到该点的最短路。若结束时 UPPER 仍大于这条路的长度，则 \(j_k\) 从未以最优标签进入 OPEN，否则 \(d_{j_k}+a_{j_kt}\) 会把 UPPER 改成最短长度。同样的理由往回推到 \(j_1\)。但 \(j_1\) 在第一步就会以边 \((s,j_1)\) 的长度进入 OPEN。矛盾。</li>
+      </ul>
+
+      <h2 id="rules">取出谁</h2>
+      <table>
+        <thead><tr><th>规则</th><th>在比较什么</th></tr></thead>
+        <tbody>
+          <tr><td>任意顺序的 label correcting</td><td>节点可以多次进入 OPEN。上面的图演示用的是先进先出。</td></tr>
+          <tr><td>Best-first，也就是 Dijkstra</td><td>每次取出 OPEN 里 \(d_i\) 最小的节点。边权非负时，每个节点最多进一次 OPEN。代价是每次都要找当前最小标签。</td></tr>
+          <tr><td>Small-label-first</td><td>新标签不大于 OPEN 当前顶部的标签时，插到顶部；否则插到底部。Large-label-last 再把偏大的顶部节点挪到底部。</td></tr>
+          <tr><td>A*</td><td>若 \(h_j\ge 0\) 是 \(j\) 到 \(t\) 的最短距离的下界，把针对 UPPER 的比较改成 \(d_i+a_{ij}+h_j\lt\mathrm{UPPER}\)。下界越紧，被提前丢掉的路越多。</td></tr>
+        </tbody>
+      </table>
+      <div class="paper">
+        <b>卷面英文</b>
+        <p>A label \(d_j\) is the length of some path from \(s\) to \(j\) found so far. It is reduced only when \(d_i+a_{ij}\) is strictly smaller than both \(d_j\) and UPPER. A* replaces the test against UPPER by \(d_i+a_{ij}+h_j\), where \(h_j\) is a lower bound on the shortest distance from \(j\) to \(t\).</p>
+      </div>
+
+      <h2 id="demo">逐步看一条路</h2>
+      <p>边：\(1\to 2\) 费用 4，\(1\to 3\) 费用 2，\(2\to 3\) 费用 1，\(2\to 4\) 费用 5，\(3\to 2\) 费用 1，\(3\to 4\) 费用 3。取出顺序是先进先出。圆点上的数是当前标签，绿圈表示还在 OPEN 里。</p>
+      <div class="board">
+        <div class="panel">
+          <svg id="spp-svg" viewBox="0 0 440 250" role="img" aria-label="最短路示例图">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 8 5 L 0 9 z" fill="#8a8175"></path>
+              </marker>
+            </defs>
+            <path class="edge" data-edge="1-2" d="M78 108 C 120 70, 150 48, 188 48" marker-end="url(#arrow)"></path>
+            <path class="edge" data-edge="1-3" d="M78 132 C 120 170, 150 202, 188 202" marker-end="url(#arrow)"></path>
+            <path class="edge" data-edge="2-3" d="M210 68 C 230 110, 230 140, 210 182" marker-end="url(#arrow)"></path>
+            <path class="edge" data-edge="3-2" d="M190 182 C 160 140, 160 110, 190 68" marker-end="url(#arrow)"></path>
+            <path class="edge" data-edge="2-4" d="M228 48 C 280 48, 320 80, 352 112" marker-end="url(#arrow)"></path>
+            <path class="edge" data-edge="3-4" d="M228 202 C 280 202, 320 160, 352 132" marker-end="url(#arrow)"></path>
+            <text x="140" y="62" font-size="13">4</text>
+            <text x="140" y="196" font-size="13">2</text>
+            <text x="232" y="128" font-size="13">1</text>
+            <text x="158" y="128" font-size="13">1</text>
+            <text x="300" y="78" font-size="13">5</text>
+            <text x="300" y="186" font-size="13">3</text>
+            <g class="node" data-node="1" transform="translate(60,120)"><circle r="22"></circle><text text-anchor="middle" y="-4" font-size="13">1</text><text class="d" text-anchor="middle" y="12" font-size="12">0</text></g>
+            <g class="node" data-node="2" transform="translate(210,48)"><circle r="22"></circle><text text-anchor="middle" y="-4" font-size="13">2</text><text class="d" text-anchor="middle" y="12" font-size="12">∞</text></g>
+            <g class="node" data-node="3" transform="translate(210,192)"><circle r="22"></circle><text text-anchor="middle" y="-4" font-size="13">3</text><text class="d" text-anchor="middle" y="12" font-size="12">∞</text></g>
+            <g class="node" data-node="4" transform="translate(370,120)"><circle r="22"></circle><text text-anchor="middle" y="-4" font-size="13">4</text><text class="d" text-anchor="middle" y="12" font-size="12">∞</text></g>
+          </svg>
+        </div>
+        <div class="panel">
+          <p id="spp-title" class="kicker"></p>
+          <p id="spp-note"></p>
+          <p class="mono">OPEN = <span id="spp-open"></span><br>UPPER = <span id="spp-upper"></span><br>父节点 <span id="spp-parent"></span></p>
+          <ol class="log" id="spp-log"></ol>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" id="spp-prev" class="ghost">上一步</button>
+        <button type="button" id="spp-next">下一步</button>
+      </div>
+      <p>走到最后应看到 UPPER \(=5\)，路是 \(1\to 3\to 4\)。节点 2 的标签会从 4 改成 3，并第二次进入 OPEN。这就是它和 Dijkstra 的差别：这里没有总是先取最小标签，所以标签还可以再降。</p>
+      <div class="pager">
+        <a href="dp.html">上一章 · 动态规划</a>
+        <a href="fa.html">下一章 · 函数近似</a>
+      </div>
+      <p class="foot">对照讲义 2 的 print 版：算法在页脚 50，证明在页脚 57–59，Dijkstra 在页脚 63，A* 在页脚 70。</p>
+    </article>
+  </div>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>

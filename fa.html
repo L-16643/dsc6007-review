@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>线性函数近似 · DSC6007</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,460;8..60,560&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site">
+    <a class="brand" href="index.html">DSC6007 <span>学习手册</span></a>
+    <nav>
+      <a href="index.html">目录</a>
+      <a href="dp.html">动态规划</a>
+      <a href="spp.html">最短路</a>
+      <a href="fa.html" aria-current="page">函数近似</a>
+      <a href="pg.html">策略梯度</a>
+    </nav>
+  </header>
+  <div id="readbar"></div>
+  <div class="sheet">
+    <aside class="toc">
+      <p>本章</p>
+      <a href="#why">表不够用</a>
+      <a href="#linear">线性特征</a>
+      <a href="#obj">在最小化什么</a>
+      <a href="#mc">一次 MC 更新</a>
+      <a href="#batch">两个状态就够列方程</a>
+      <a href="#td">TD 为什么是半梯度</a>
+      <a href="#control">拿来做控制</a>
+      <a href="#try">自己算一遍</a>
+    </aside>
+    <article>
+      <p class="kicker">第 03 章 · 讲义 7，页脚 5–30</p>
+      <h1>线性函数近似</h1>
+      <p class="meta">要会做的事：把 \(\hat v(s)=x(s)^\top w\) 写成方程，用已知状态解 \(w\)，再点乘出没见过的状态。能区分 MC 的目标和 TD 目标，并记住 Q-learning 配线性近似可以不收敛。</p>
+
+      <h2 id="why">表不够用</h2>
+      <p>表格法给每个状态一个格子 \(V(s)\)。状态一多，格子装不下，而且没访问过的状态完全没有信息。函数近似换一个问题：找参数 \(w\)，让 \(\hat v(s;w)\) 在访问过的状态上接近 \(v_\pi(s)\)，同时对没访问过的状态也能给出一个数。</p>
+
+      <h2 id="linear">线性特征</h2>
+      <p>把状态写成 \(n\) 维特征 \(x(s)\)。线性近似是特征和权重的点积：</p>
+      <div class="formula">\[\hat v(s;w)=x(s)^\top w=\sum_{j=1}^n x_j(s)\,w_j\]</div>
+      <p>每个 \(w_j\) 的意思是「第 \(j\) 个特征出现时，价值增加多少」。两个状态的特征若接近，它们的估值就接近。这就是表格没有的推广。</p>
+      <p>动作价值同样写：\(\hat q(s,a;w)=x(s,a)^\top w\)。特征现在同时描述状态和动作。</p>
+
+      <h2 id="obj">在最小化什么</h2>
+      <p>假设 \(v_\pi\) 已知，目标是均方误差</p>
+      <div class="formula">\[\min_w\; J(w)=\mathbb{E}_\pi\!\left[(v_\pi(S)-\hat v(S;w))^2\right]\]</div>
+      <p>梯度下降的方向是「真实值减预测值，再乘上预测对 \(w\) 的梯度」。线性时 \(\nabla_w\hat v=x(S)\)，所以误差会按特征的方向改 \(w\)。真实期望拿不到，就用一个样本代替，这是随机梯度。</p>
+
+      <h2 id="mc">一次 MC 更新</h2>
+      <p>模型未知时，没有 \(v_\pi(s)\)。一条轨迹上的回报 \(G_t\) 是 \(v_\pi(S_t)\) 的无偏样本，只是方差大。把上面的真实值换成 \(G_t\)：</p>
+      <div class="formula">\[\Delta w=\alpha\,(G_t-x(S_t)^\top w)\,x(S_t)\]</div>
+      <p>读这行：括号是「这条轨迹说的价值」减去「当前线性式的预测」。差是正的，就沿 \(x(S_t)\) 把预测抬高；差是负的，就把它压低。\(\alpha\) 决定一步走多远。</p>
+
+      <h2 id="batch">两个状态就够列方程</h2>
+      <p>若已经收集了 \(\{(s_i,G_i)\}_{i=1}^N\)，可以一次解最小二乘，而不是慢慢随机下降。令对 \(w\) 的梯度为零：</p>
+      <div class="formula">\[\sum_{i=1}^N (G_i-x(s_i)^\top w)\,x(s_i)=0\]</div>
+      <p>整理成</p>
+      <div class="formula">\[w=\left(\sum_{i=1}^N x(s_i)x(s_i)^\top\right)^{-1}\sum_{i=1}^N G_i\,x(s_i)\]</div>
+      <p>考试里更常见的是只给两个状态、两个特征，而且直接给了这两个状态的价值。那时不用矩阵公式，列两个标量方程即可。</p>
+      <div class="work">
+        <h3>书和咖啡</h3>
+        <p>特征是 \((\text{书},\text{咖啡})\)，取值 0 或 1。早上 \((1,0)\) 的价值是 3，晚上 \((1,1)\) 的价值是 8，价值是特征的线性组合。</p>
+        <p>早上：\(w_1=3\)。晚上：\(w_1+w_2=8\)，所以 \(w_2=5\)。任意状态的估值是 \(3\cdot\text{书}+5\cdot\text{咖啡}\)。只有咖啡的中午是 5。</p>
+      </div>
+      <p>practice set 第 5 题就是这个形状：先写每个状态的特征向量，再用两个已知价值解 \(w\)，最后写出任意 \(s\) 的 \(\hat v(s)\)。讲义页脚 18 是这组正规方程。</p>
+
+      <h2 id="td">TD 为什么是半梯度</h2>
+      <p>TD(0) 不等整条轨迹结束。它把目标换成一步自举：</p>
+      <div class="formula">\[\Delta w=\alpha\big(R_{t+1}+\gamma\, x(S_{t+1})^\top w-x(S_t)^\top w\big)\,x(S_t)\]</div>
+      <p>目标 \(R_{t+1}+\gamma\hat v(S_{t+1};w)\) 自己也含 \(w\)。真正的梯度还会对目标里的 \(w\) 求导。TD 只把目标当成常数，只对当前的 \(\hat v(S_t)\) 求导，所以叫 semi-gradient。目标是有偏的，因为下一状态的估值还不等于真值。</p>
+
+      <h2 id="control">拿来做控制</h2>
+      <p>做决策需要 \(q\)，不是 \(v\)。广义策略迭代仍然是：用近似评估当前策略，再对近似的 \(q\) 贪心。模型未知时，三种目标是：</p>
+      <ul class="clean">
+        <li>MC：目标 \(G_t\)。更新 \(\Delta w=\alpha(G_t-\hat q(S_t,A_t;w))\,x(S_t,A_t)\)。</li>
+        <li>SARSA：目标 \(R_{t+1}+\gamma\hat q(S_{t+1},A_{t+1};w)\)。下一动作来自当前策略，是 on-policy。</li>
+        <li>Q-learning：目标 \(R_{t+1}+\gamma\max_a\hat q(S_{t+1},a;w)\)。下一动作按最大估值选，是 off-policy。</li>
+      </ul>
+      <table>
+        <thead><tr><th></th><th>精确表格</th><th>线性近似</th><th>非线性近似</th></tr></thead>
+        <tbody>
+          <tr><td>MC</td><td>收敛</td><td>在最优附近收敛</td><td>可能失败</td></tr>
+          <tr><td>SARSA</td><td>收敛</td><td>在最优附近收敛</td><td>可能失败</td></tr>
+          <tr><td>Q-learning</td><td>收敛</td><td>可能失败</td><td>可能失败</td></tr>
+        </tbody>
+      </table>
+      <p>策略每步都在变，所以控制时的收敛比「固定策略、只评估」更弱。批量方法，例如最小二乘策略迭代，用一整批数据解上面的线性方程，通常更稳。</p>
+
+      <h2 id="try">自己算一遍</h2>
+      <p>特征 \((\mathrm{rain},\mathrm{late})\)。早餐 \((1,0)\) 价值 4，晚餐 \((1,1)\) 价值 9，午餐是 \((0,1)\)。价值是这两个特征的线性组合。</p>
+      <form id="fa-form">
+        <div class="grid-2">
+          <label class="field">\(w_1\)（rain）<input name="w1" inputmode="decimal" required></label>
+          <label class="field">\(w_2\)（late）<input name="w2" inputmode="decimal" required></label>
+          <label class="field">午餐的价值<input name="v1" inputmode="decimal" required></label>
+        </div>
+        <div class="row">
+          <button type="submit">核对</button>
+          <span id="fa-feedback" class="feedback"></span>
+        </div>
+      </form>
+      <div class="pager">
+        <a href="spp.html">上一章 · 最短路</a>
+        <a href="pg.html">下一章 · 策略梯度</a>
+      </div>
+      <p class="foot">对照讲义 7 的 print 版：线性形式在页脚 5，MC 更新在页脚 13，批量解在页脚 18，线性 TD 在页脚 21，控制与收敛在页脚 28–29。</p>
+    </article>
+  </div>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>策略梯度 · DSC6007</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,460;8..60,560&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site">
+    <a class="brand" href="index.html">DSC6007 <span>学习手册</span></a>
+    <nav>
+      <a href="index.html">目录</a>
+      <a href="dp.html">动态规划</a>
+      <a href="spp.html">最短路</a>
+      <a href="fa.html">函数近似</a>
+      <a href="pg.html" aria-current="page">策略梯度</a>
+    </nav>
+  </header>
+  <div id="readbar"></div>
+  <div class="sheet">
+    <aside class="toc">
+      <p>本章</p>
+      <a href="#why">直接动策略</a>
+      <a href="#score">score 把模型消掉</a>
+      <a href="#future">只乘以后面的回报</a>
+      <a href="#scores">两种 score</a>
+      <a href="#base">baseline 为什么无害</a>
+      <a href="#adv">advantage</a>
+      <a href="#actor">actor 和 critic</a>
+      <a href="#compat">compatible，选读</a>
+      <a href="#try">五题</a>
+    </aside>
+    <article>
+      <p class="kicker">第 04 章 · 讲义 8，页脚 12–33</p>
+      <h1>策略梯度</h1>
+      <p class="meta">要会做的事：从 \(\nabla\log P_\theta(\tau)\) 推出只剩 \(\nabla\log\pi_\theta\)；说明只依赖状态的 baseline 期望梯度为 0；写出 \(A=q-v\)，并说明 TD 误差是它的无偏估计。</p>
+
+      <h2 id="why">直接动策略</h2>
+      <p>上一章先近似价值，再对价值贪心，从而得到策略。策略梯度换一条路：策略自己带参数 \(\theta\)，写成 \(\pi_\theta(a\mid s)\)，直接让目标 \(J(\theta)\) 变大。课程里 \(\pi_\theta(s,a)\) 和 \(\pi_\theta(a\mid s)\) 是同一个东西。</p>
+      <p>三种目标。回合制、从固定起点 \(s_1\) 出发：\(J_1(\theta)=v_{\pi_\theta}(s_1)\)。持续任务、按平稳分布 \(d_{\pi_\theta}\) 平均价值：\(J_{avV}(\theta)=\sum_s d_{\pi_\theta}(s)\,v_{\pi_\theta}(s)\)。持续任务、按平稳分布平均一步奖励：\(J_{avR}(\theta)=\sum_s d_{\pi_\theta}(s)\sum_a \pi_\theta(s,a)\,r_s^a\)。下面的手推用 \(\gamma=1\) 的回合回报，定理再把三种目标收成同一个形式。</p>
+
+      <h2 id="score">score 把模型消掉</h2>
+      <p>一条轨迹 \(\tau=(S_0,A_0,R_1,\ldots,S_T)\) 的总回报是 \(G_\tau=\sum_{i=1}^T R_i\)。策略的价值是</p>
+      <div class="formula">\[J(\theta)=\mathbb{E}_{\pi_\theta}[G_\tau]=\sum_\tau P_\theta(\tau)\,G_\tau\]</div>
+      <p>对 \(\theta\) 求导时，\(G_\tau\) 本身不显含 \(\theta\)。用 \(\nabla P=P\nabla\log P\)：</p>
+      <div class="formula">\[\nabla_\theta J(\theta)=\mathbb{E}_{\pi_\theta}\!\left[G_\tau\nabla_\theta\log P_\theta(\tau)\right]\approx\frac1m\sum_{i=1}^m G_{\tau_i}\nabla_\theta\log P_\theta(\tau_i)\]</div>
+      <p>轨迹概率是「起点分布 \(\times\) 每步的策略 \(\times\) 每步的转移」。取对数后相加，再对 \(\theta\) 求导：起点分布和转移概率都不含 \(\theta\)，只留下策略。</p>
+      <div class="formula">\[\nabla_\theta\log P_\theta(\tau)=\sum_{t=0}^{T-1}\nabla_\theta\log\pi_\theta(A_t\mid S_t)\]</div>
+      <p>\(\nabla_\theta\log\pi_\theta(a\mid s)\) 叫 score function。环境模型 \(p(s'\mid s,a)\) 在这一步消失，所以这是 model-free 的。</p>
+
+      <h2 id="future">只乘以后面的回报</h2>
+      <p>把整条回报 \(G_\tau\) 乘在每一个 score 上是对的，但浪费。时刻 \(t\) 之前的奖励已经发生，不再受 \(A_t\) 影响。把求和顺序换一下，score 在 \(t\) 只乘 \(t\) 之后的回报 \(G_t=R_{t+1}+\cdots+R_T\)：</p>
+      <div class="formula">\[\nabla_\theta J(\theta)=\mathbb{E}_{\pi_\theta}\!\left[\sum_{t=0}^{T-1}\nabla_\theta\log\pi_\theta(A_t\mid S_t)\,G_t\right]\]</div>
+      <p>REINFORCE 就是这个估计的随机梯度。采样一整条轨迹。处理这条轨迹时，score 里的 \(\theta'\) 先固定，不要边乘边用已经更新的 \(\theta\)：</p>
+      <div class="paper">
+        <b>REINFORCE，\(\gamma=1\)</b>
+        <p>For each time \(t\) in the sampled episode, let \(G_t=R_{t+1}+\cdots+R_T\) and update \(\theta\leftarrow\theta+\alpha\,\nabla_\theta\log\pi_{\theta'}(A_t\mid S_t)\,G_t\).</p>
+      </div>
+      <p>策略梯度定理把 \(G_t\) 换成动作价值，并覆盖另外两种目标。对可微策略，以及 \(J_1\)、\(J_{avR}\) 或 \(\frac1{1-\gamma}J_{avV}\)，</p>
+      <div class="formula">\[\nabla_\theta J(\theta)=\mathbb{E}_{\pi_\theta}\!\left[\nabla_\theta\log\pi_\theta(S,A)\,q_{\pi_\theta}(S,A)\right]\]</div>
+
+      <h2 id="scores">两种 score</h2>
+      <p>Softmax 用状态–动作特征 \(\phi(s,a)^\top\theta\)，是 argmax 的光滑版：</p>
+      <div class="formula">
+        \[\pi_\theta(s,a)=\frac{e^{\phi(s,a)^\top\theta}}{\sum_{a'}e^{\phi(s,a')^\top\theta}}\]
+        \[\nabla_\theta\log\pi_\theta(s,a)=\phi(s,a)-\mathbb{E}_{\pi_\theta}[\phi(s,\cdot)]\]
+      </div>
+      <p>减去的那一项是当前策略下特征的平均。动作比平均「更像 \(\theta\) 喜欢的方向」时，score 为正。</p>
+      <p>连续动作常用高斯。均值是状态特征的线性函数 \(\mu(s)=\phi(s)^\top\theta\)，方差 \(\sigma^2\) 先当成常数：</p>
+      <div class="formula">\[\nabla_\theta\log\pi_\theta(s,a)=\frac{(a-\mu(s))\,\phi(s)}{\sigma^2}\]</div>
+      <p>实际动作高于均值时，更新会把均值往这个状态的特征方向推。\(\sigma\) 也可以再参数化。</p>
+
+      <h2 id="base">baseline 为什么无害</h2>
+      <p>\(G_t\) 和 \(q\) 的方差都大。减去一个只依赖状态的函数 \(B(s)\)，可以减方差。期望梯度不变，因为</p>
+      <div class="formula">
+        \[\mathbb{E}_{\pi_\theta}\!\left[\nabla_\theta\log\pi_\theta(S,A)\,B(S)\right]
+        =\sum_s d(s)\,B(s)\,\nabla_\theta\sum_a\pi_\theta(s,a)
+        =\sum_s d(s)\,B(s)\,\nabla_\theta 1=0\]
+      </div>
+      <p>关键是 \(\sum_a\pi_\theta(s,a)=1\)，对 \(\theta\) 求导为 0。所以 \(B\) 不能依赖动作。若 \(B\) 看了 \(a\)，它就不再能从内层求和里拿出来，上面的 0 就不成立。</p>
+
+      <h2 id="adv">advantage</h2>
+      <p>一个好的 baseline 是状态价值 \(v_{\pi_\theta}(s)\)。减完之后乘在 score 上的是优势：</p>
+      <div class="formula">
+        \[A_\pi(s,a)=q_\pi(s,a)-v_\pi(s)\]
+        \[\nabla_\theta J(\theta)=\mathbb{E}_{\pi_\theta}\!\left[\nabla_\theta\log\pi_\theta(S,A)\,A_\pi(S,A)\right]\]
+      </div>
+      <p>\(A&gt;0\) 表示这个动作比「该状态下按策略平均」更好，score 的方向应被加强；\(A&lt;0\) 则相反。</p>
+      <p>真的 \(q\) 和 \(v\) 都难算。TD 误差只用 \(v\) 就行，而且无偏：</p>
+      <div class="formula">\[\mathbb{E}[R+\gamma v_\pi(S')-v_\pi(S)\mid s,a]=q_\pi(s,a)-v_\pi(s)=A_\pi(s,a)\]</div>
+      <p>左边是「实际一步之后，比当前估值好多少」。条件期望正好是 advantage。因此梯度可以写成</p>
+      <div class="formula">\[\nabla_\theta J(\theta)\approx\mathbb{E}\!\left[\nabla_\theta\log\pi_\theta(S,A)\,(R+\gamma\hat v(S';u)-\hat v(S;u))\right]\]</div>
+
+      <h2 id="actor">actor 和 critic</h2>
+      <p>Critic 学价值，actor 学策略。线性 critic \(\hat v(s;u)=\phi(s)^\top u\) 就是上一章的更新。Actor 用同一个误差去乘 score。</p>
+      <div class="formula">
+        \[\Delta u=\beta\,(G_t-\hat v(S_t;u))\,\phi(S_t)\]
+        \[\Delta\theta=\alpha\,(G_t-\hat v(S_t;u))\,\nabla_\theta\log\pi_\theta(S_t,A_t)\]
+      </div>
+      <p>TD 版把 \(G_t-\hat v(S_t)\) 换成 \(R_{t+1}+\gamma\hat v(S_{t+1};u)-\hat v(S_t;u)\)。两处一起换：critic 的目标和 actor 的优势估计用同一个数。</p>
+      <p>也可以同时近似 \(q\) 和 \(v\)，用 \(\hat q(s,a;w)-\hat v(s;u)\) 当 advantage。TD 误差的好处是少一组参数。</p>
+
+      <h2 id="compat">compatible，选读</h2>
+      <p>用 \(\hat q\) 代替 \(q\) 一般会让梯度有偏。下面两条同时成立时，偏没有了，梯度仍然精确。practice set 把证明页标成 optional，页脚 31–33。</p>
+      <ol class="steps">
+        <li>近似器与策略相容：\(\nabla_w\hat q(s,a;w)=\nabla_\theta\log\pi_\theta(s,a)\)。</li>
+        <li>\(w\) 最小化均方误差 \(\mathbb{E}_{\pi_\theta}[(q_{\pi_\theta}(S,A)-\hat q(S,A;w))^2]\)。</li>
+      </ol>
+      <p>第二条让误差对 \(w\) 的梯度为 0。把第一条代进去，误差与 score 的内积期望为 0，于是 \(q\) 和 \(\hat q\) 对 score 的期望相同：</p>
+      <div class="formula">\[\nabla_\theta J(\theta)=\mathbb{E}_{\pi_\theta}\!\left[\nabla_\theta\log\pi_\theta(S,A)\,\hat q(S,A;w)\right]\]</div>
+      <p>把 \(q\) 换成 advantage，同一套理由仍成立。</p>
+
+      <h2 id="try">五题</h2>
+      <p>每题选一句。选错会标出正确项，并给一句理由。</p>
+      <ol class="quiz" id="quiz"></ol>
+      <div class="pager">
+        <a href="fa.html">上一章 · 函数近似</a>
+        <a href="index.html">返回目录</a>
+      </div>
+      <p class="foot">对照讲义 8 的 print 版：score 推导在页脚 12–16，REINFORCE 在 17，定理在 18，softmax 与高斯在 19–20，baseline 与 advantage 在 22–23，TD 误差和更新在 29–30，compatible 在 31–33。</p>
+    </article>
+  </div>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>

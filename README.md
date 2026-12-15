@@ -1,7 +1,5 @@
-# DSC6007 review preview
+# DSC6007 学习手册
 
-Static review page for Dynamic Programming, shortest paths, linear function approximation, and policy gradient (advantage).
+中文讲解：动态规划、最短路、线性函数近似、策略梯度。
 
-Original notes for personal revision. Course slides are not included.
-
-Open `index.html`, or serve the folder and visit the local URL. On GitHub, enable Pages from the `main` branch root.
+静态页面。本地打开 `index.html`，或用任意静态服务器。GitHub Pages 从 `main` 分支根目录发布。
