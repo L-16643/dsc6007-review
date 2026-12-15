@@ -84,6 +84,28 @@
         <li>\(B\to A\) 概率 \(1/2\)，平均奖励 \((-4-2)/2=-3\)。\(B\to C\) 概率 \(1/2\)，奖励 \(-3\)。</li>
         <li>C 是终点，奖励 0。</li>
       </ul>
+      <figure class="graph">
+        <svg viewBox="0 0 680 320" role="img" aria-label="题 3(c) 的马尔可夫奖励过程：A、B、C 和四条转移">
+          <defs>
+            <marker id="mrp-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto" markerUnits="userSpaceOnUse">
+              <path d="M0 1.2 L10 5 L0 8.8 Z" fill="#8a8175"/>
+            </marker>
+          </defs>
+          <path class="edge" d="M 128 150 C 90 48 214 48 178 156" marker-end="url(#mrp-arrow)"/>
+          <path class="edge" d="M 175 222 L 332 222" marker-end="url(#mrp-arrow)"/>
+          <path class="edge" d="M 332 158 L 188 158" marker-end="url(#mrp-arrow)"/>
+          <path class="edge" d="M 406 190 L 528 190" marker-end="url(#mrp-arrow)"/>
+          <text class="w" x="150" y="36">1/4，奖励 3</text>
+          <text class="w" x="254" y="252">3/4，奖励 3</text>
+          <text class="w" x="254" y="128">1/2，奖励 −3</text>
+          <text class="w" x="468" y="164">1/2，奖励 −3</text>
+          <text class="w" x="570" y="252">终点，奖励 0</text>
+          <g class="node"><circle cx="150" cy="190" r="32"/><text x="150" y="191">A</text></g>
+          <g class="node"><circle cx="370" cy="190" r="32"/><text x="370" y="191">B</text></g>
+          <g class="node"><circle cx="570" cy="190" r="32"/><text x="570" y="191">C</text></g>
+        </svg>
+        <figcaption>题 3(c) 的图。箭头上先写概率，再写这条边上看到的奖励平均。</figcaption>
+      </figure>
       <p>若课程要求写成「每个状态一个奖励」，离开 A 的四笔奖励平均是 \((3+2+4+3)/4=3\)，离开 B 的四笔平均是 \((-4-3-2-3)/4=-3\)。转移概率不变。</p>
       <p>这张图就是 TD 在同一批数据上会去解的那个模型：不直接平均回报，而先相信经验里的转移和奖励，再解 Bellman 方程。First-visit 和 every-visit 则是直接平均 \(G\)，所以 (a) 和 (b) 的数跟「先画图再解方程」可以不一样。</p>
       <div class="pager">
