@@ -180,6 +180,23 @@ th { color: var(--muted); font-size: 13px; font-weight: 600; }
 }
 .work h3 { font-family: var(--serif); margin: 4px 0 8px; font-size: 22px; }
 
+.graph { margin: 8px 0 16px; max-width: 680px; }
+.graph figcaption { margin: 8px 0 0; color: var(--muted); font-size: 15px; max-width: 62ch; }
+.graph text {
+  font-family: var(--sans);
+  font-size: 16px;
+  fill: #3d3832;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+.graph text.on { fill: var(--green); font-weight: 600; }
+.graph .node text {
+  font-family: var(--serif);
+  font-size: 20px;
+  fill: var(--ink);
+  font-weight: 560;
+}
+
 .board { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; margin: 12px 0; }
 .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
 svg { width: 100%; height: auto; display: block; }
