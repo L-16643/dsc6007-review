@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DSC6007 review preview</title>
+  <meta name="description" content="DSC6007 final review: dynamic programming, shortest paths, function approximation, policy gradient.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,460;8..60,560&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <div class="eyebrow">
+        <span class="chip gold">16 Dec · 14:00</span>
+        <span class="chip">CH-3F</span>
+        <span class="chip">Write in English</span>
+        <span class="chip">Show the steps</span>
+      </div>
+      <h1>DSC6007 review preview</h1>
+      <p class="lede">Dynamic programming, shortest paths, then policy gradient: advantage and linear function approximation. Formulas follow the course notation. Slide files stay on your machine; the page numbers below are the printed corner numbers.</p>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="nav">
+      <a href="#plan"><span class="num">00</span>Tonight</a>
+      <a href="#dp"><span class="num">01</span>DP</a>
+      <a href="#spp"><span class="num">02</span>SPP</a>
+      <a href="#fa"><span class="num">03</span>Fun. approx</a>
+      <a href="#pg"><span class="num">04</span>Policy gradient</a>
+      <a href="#drill"><span class="num">05</span>Drills</a>
+    </nav>
+
+    <main>
+      <section class="card" id="plan">
+        <p class="kicker">45 minutes</p>
+        <h2>What to rehearse</h2>
+        <div class="plan">
+          <article><strong>15 min</strong><span>Write the DP recursion once, then do the numeric grid.</span></article>
+          <article><strong>10 min</strong><span>Step the label-correcting graph until UPPER is the shortest path.</span></article>
+          <article><strong>10 min</strong><span>Solve one two-feature linear value function by hand.</span></article>
+          <article><strong>10 min</strong><span>Score function, baseline, advantage, TD error.</span></article>
+        </div>
+        <ul class="check-list">
+          <li><label><input type="checkbox" value="dp-en"><span>I can write the DP recursion in English without looking.</span></label></li>
+          <li><label><input type="checkbox" value="dp-exp"><span>For a random \(w_k\), I expand the expectation before the min.</span></label></li>
+          <li><label><input type="checkbox" value="spp"><span>I can run one label-correcting step: \(d_i+a_{ij}\lt\min\{d_j,\mathrm{UPPER}\}\).</span></label></li>
+          <li><label><input type="checkbox" value="astar"><span>I can state the A* test \(d_i+a_{ij}+h_j\lt\mathrm{UPPER}\).</span></label></li>
+          <li><label><input type="checkbox" value="fa"><span>I can solve \(w=(\sum x x^\top)^{-1}\sum G x\) on two features.</span></label></li>
+          <li><label><input type="checkbox" value="score"><span>I can show the model drops out of \(\nabla\log P_\theta(\tau)\).</span></label></li>
+          <li><label><input type="checkbox" value="base"><span>I can show a state baseline has expected gradient 0.</span></label></li>
+          <li><label><input type="checkbox" value="adv"><span>I can write \(A=q-v\) and the TD error that estimates it.</span></label></li>
+        </ul>
+        <p class="sub">Local files: <span class="mono">reinf learning/notes/DSC6007_*_print.pdf</span>. DP intro’s printed corner number is about two ahead of the PDF reader around the proof (reader 45–47 = corner 47–49).</p>
+      </section>
+
+      <section class="card" id="dp">
+        <p class="kicker">Lecture 1 · corner 44–49</p>
+        <h2>Dynamic programming</h2>
+        <p>Go backward. The tail cost-to-go is already optimal, so today’s decision only minimizes stage cost plus that tail.</p>
+        <div class="formula">
+          \[J_N(x_N)=g_N(x_N)\]
+          \[J_k(x_k)=\min_{u_k\in U_k(x_k)}\mathbb{E}_{w_k}\!\left[g_k(x_k,u_k,w_k)+J_{k+1}(f_k(x_k,u_k,w_k))\right]\]
+        </div>
+        <p>If \(u_k^\star=\mu_k^\star(x_k)\) attains the minimum for every \(x_k\), then \(\pi^\star=\{\mu_0^\star,\ldots,\mu_{N-1}^\star\}\) is optimal. \(J_k(x_k)\) is the cost-to-go.</p>
+        <div class="paper">
+          <b>ON THE SCRIPT</b>
+          <p>“By the principle of optimality the tail subproblem is solved by \(J_{k+1}\). Therefore \(J_k(x_k)\) equals the min over feasible \(u_k\) of the expected stage cost plus \(J_{k+1}\) at the next state. The minimizing \(u_k\) is optimal at that state.”</p>
+        </div>
+        <h3>Finite-state stationary form</h3>
+        <p>If \(p_{ij}(u)=P(x_{k+1}=j\mid x_k=i,u_k=u)\) and the stage cost \(g(i,u)\) does not depend on \(w\),</p>
+        <div class="formula">
+          \[J_k(i)=\min_{u\in U(i)}\left[g(i,u)+\sum_j p_{ij}(u)\,J_{k+1}(j)\right]\]
+        </div>
+        <h3>How to write a numerical answer</h3>
+        <ul class="clean">
+          <li>Start at \(k=N\). Write \(J_N(x)\) for every reachable \(x\).</li>
+          <li>For each earlier state, one line per feasible \(u\): plug in \(g\), the next state, and \(J_{k+1}\).</li>
+          <li>If \(w\) is random, write \(\sum_w P(w)\,[\cdots]\) before taking the min. Do not move the min inside the expectation.</li>
+          <li>Box \(J_k(x)\) and the argmin \(u\). Do not copy the question text.</li>
+        </ul>
+        <div class="pages">
+          <span>Corner 46 · statement</span>
+          <span>Corner 47–49 · informal proof</span>
+          <span>Corner 63–64 · finite state</span>
+        </div>
+      </section>
+
+      <section class="card" id="spp">
+        <p class="kicker">Lecture 2 · corner 48–70</p>
+        <h2>Shortest paths</h2>
+        <p>A deterministic finite-state problem is a shortest path on a layered graph. Label correcting searches that graph from \(s\) toward \(t\).</p>
+        <ol class="clean">
+          <li>Set \(d_s=0\), \(d_i=\infty\) for \(i\neq s\), and \(\mathrm{UPPER}=\infty\). Put \(s\) in OPEN.</li>
+          <li>Remove a node \(i\) from OPEN. For each child \(j\), if \(d_i+a_{ij}\lt\min\{d_j,\mathrm{UPPER}\}\): set \(d_j\leftarrow d_i+a_{ij}\) and set the parent of \(j\) to \(i\).</li>
+          <li>If \(j\neq t\), put \(j\) into OPEN when it is not already there. If \(j=t\), set \(\mathrm{UPPER}=d_t\).</li>
+          <li>Stop when OPEN is empty. \(\mathrm{UPPER}\) is the shortest-path length when a path exists.</li>
+        </ol>
+        <h3>Proof sketch, three claims</h3>
+        <ul class="clean">
+          <li><b>It stops.</b> Each entry of \(j\) into OPEN strictly decreases \(d_j\). With no negative cycle there are finitely many paths shorter than the first finite label.</li>
+          <li><b>No \(s\)–\(t\) path.</b> A predecessor of \(t\) never enters OPEN, so \(\mathrm{UPPER}\) stays \(\infty\).</li>
+          <li><b>A path exists.</b> If \(\mathrm{UPPER}\) finished above the shortest length, the last node of that path would never have entered OPEN with its optimal label. Walk the contradiction back to the first arc out of \(s\).</li>
+        </ul>
+        <h3>Which removal rule</h3>
+        <table>
+          <thead><tr><th>Rule</th><th>What to remember</th></tr></thead>
+          <tbody>
+            <tr><td>Best-first / Dijkstra</td><td>Remove \(i\) with smallest \(d_i\). Nonnegative arcs: each node enters OPEN at most once.</td></tr>
+            <tr><td>Small-label-first</td><td>If the new label is no larger than the current top, insert at the top; otherwise at the bottom.</td></tr>
+            <tr><td>A*</td><td>Replace the test against UPPER by \(d_i+a_{ij}+h_j\lt\mathrm{UPPER}\). Here \(h_j\ge 0\) is a lower bound on the shortest distance from \(j\) to \(t\).</td></tr>
+          </tbody>
+        </table>
+        <div class="pages">
+          <span>Corner 50 · algorithm</span>
+          <span>Corner 57–59 · proof, marked optional</span>
+          <span>Corner 63 · Dijkstra</span>
+          <span>Corner 70 · A*</span>
+        </div>
+
+        <h3>Step through a graph</h3>
+        <p class="sub">Arcs: 1→2 cost 4, 1→3 cost 2, 2→3 cost 1, 2→4 cost 5, 3→2 cost 1, 3→4 cost 3. Removal is first-in, first-out.</p>
+        <div class="board">
+          <div class="panel">
+            <svg id="spp-svg" viewBox="0 0 440 250" role="img" aria-label="Shortest path graph">
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 8 5 L 0 9 z" fill="#8a8175"></path>
+                </marker>
+              </defs>
+              <path class="edge" data-edge="1-2" d="M78 108 C 120 70, 150 48, 188 48" marker-end="url(#arrow)"></path>
+              <path class="edge" data-edge="1-3" d="M78 132 C 120 170, 150 202, 188 202" marker-end="url(#arrow)"></path>
+              <path class="edge" data-edge="2-3" d="M210 68 C 230 110, 230 140, 210 182" marker-end="url(#arrow)"></path>
+              <path class="edge" data-edge="3-2" d="M190 182 C 160 140, 160 110, 190 68" marker-end="url(#arrow)"></path>
+              <path class="edge" data-edge="2-4" d="M228 48 C 280 48, 320 80, 352 112" marker-end="url(#arrow)"></path>
+              <path class="edge" data-edge="3-4" d="M228 202 C 280 202, 320 160, 352 132" marker-end="url(#arrow)"></path>
+              <text class="node-label" x="140" y="62">4</text>
+              <text class="node-label" x="140" y="196">2</text>
+              <text class="node-label" x="232" y="128">1</text>
+              <text class="node-label" x="158" y="128">1</text>
+              <text class="node-label" x="300" y="78">5</text>
+              <text class="node-label" x="300" y="186">3</text>
+              <g class="node" data-node="1" transform="translate(60,120)">
+                <circle r="22"></circle>
+                <text text-anchor="middle" y="-4" font-size="13">1</text>
+                <text class="d" text-anchor="middle" y="12" font-size="12">0</text>
+              </g>
+              <g class="node" data-node="2" transform="translate(210,48)">
+                <circle r="22"></circle>
+                <text text-anchor="middle" y="-4" font-size="13">2</text>
+                <text class="d" text-anchor="middle" y="12" font-size="12">∞</text>
+              </g>
+              <g class="node" data-node="3" transform="translate(210,192)">
+                <circle r="22"></circle>
+                <text text-anchor="middle" y="-4" font-size="13">3</text>
+                <text class="d" text-anchor="middle" y="12" font-size="12">∞</text>
+              </g>
+              <g class="node" data-node="4" transform="translate(370,120)">
+                <circle r="22"></circle>
+                <text text-anchor="middle" y="-4" font-size="13">4</text>
+                <text class="d" text-anchor="middle" y="12" font-size="12">∞</text>
+              </g>
+            </svg>
+          </div>
+          <div class="panel">
+            <p id="spp-title" class="kicker"></p>
+            <p id="spp-note"></p>
+            <p class="meta">OPEN = <span id="spp-open"></span><br>UPPER = <span id="spp-upper"></span><br>parents <span id="spp-parent"></span></p>
+            <ol class="log" id="spp-log"></ol>
+          </div>
+        </div>
+        <div class="row">
+          <button type="button" id="spp-prev" class="ghost">Back</button>
+          <button type="button" id="spp-next">Next step</button>
+        </div>
+      </section>
+
+      <section class="card" id="fa">
+        <p class="kicker">Lecture 7 · corner 5–30</p>
+        <h2>Linear function approximation</h2>
+        <p>Replace the lookup table by \(\hat v(s;w)=x(s)^\top w\). Choose \(w\) so this is close to \(v_\pi\) in mean squared error.</p>
+        <div class="formula">
+          \[\Delta w=\alpha\,(G_t-x(S_t)^\top w)\,x(S_t)\]
+        </div>
+        <p>\(G_t\) is an unbiased sample of \(v_\pi(S_t)\). For a fixed batch \(\{(s_i,G_i)\}\), set the gradient to zero:</p>
+        <div class="formula">
+          \[w=\left(\sum_{i=1}^{N} x(s_i)x(s_i)^\top\right)^{-1}\sum_{i=1}^{N} G_i\,x(s_i)\]
+        </div>
+        <p>With two states and two features this is a 2×2 linear system. If you are only given \(\hat v\) at two states, solve \(x(s)^\top w=\hat v(s)\) for \(w\), then any other state is a dot product. That is the shape of a short final question.</p>
+        <h3>TD is a semi-gradient</h3>
+        <div class="formula">
+          \[\Delta w=\alpha\big(R_{t+1}+\gamma\, x(S_{t+1})^\top w-x(S_t)^\top w\big)\,x(S_t)\]
+        </div>
+        <p>The target depends on \(w\), but the update does not differentiate through the target. For action values, \(\hat q(s,a;w)=x(s,a)^\top w\), and the same idea gives</p>
+        <ul class="clean">
+          <li>MC: target \(G_t\)</li>
+          <li>SARSA: target \(R_{t+1}+\gamma\,\hat q(S_{t+1},A_{t+1};w)\)</li>
+          <li>Q-learning: target \(R_{t+1}+\gamma\max_a\hat q(S_{t+1},a;w)\), off-policy</li>
+        </ul>
+        <table>
+          <thead><tr><th></th><th>Exact</th><th>Linear</th><th>Nonlinear</th></tr></thead>
+          <tbody>
+            <tr><td>MC</td><td>converges</td><td>near the optimum</td><td>can fail</td></tr>
+            <tr><td>SARSA</td><td>converges</td><td>near the optimum</td><td>can fail</td></tr>
+            <tr><td>Q-learning</td><td>converges</td><td>can fail</td><td>can fail</td></tr>
+          </tbody>
+        </table>
+        <div class="pages">
+          <span>Corner 13 · MC update</span>
+          <span>Corner 18 · batch solution, cited on the practice sheet</span>
+          <span>Corner 21 · linear TD(0)</span>
+          <span>Corner 28–29 · control and convergence</span>
+        </div>
+      </section>
+
+      <section class="card" id="pg">
+        <p class="kicker">Lecture 8 · advantage and the critic</p>
+        <h2>Policy gradient</h2>
+        <p>Parameterized policy \(\pi_\theta\). For one episode with \(\gamma=1\), \(J(\theta)=\mathbb{E}_{\pi_\theta}[G_\tau]=\sum_\tau P_\theta(\tau)G_\tau\).</p>
+        <div class="formula">
+          \[\nabla_\theta J(\theta)=\mathbb{E}_{\pi_\theta}\!\left[G_\tau\nabla_\theta\log P_\theta(\tau)\right]
+          \approx\frac1m\sum_{i=1}^{m} G_{\tau_i}\nabla_\theta\log P_\theta(\tau_i)\]
+        </div>
+        <h3>The model drops out</h3>
+        <p>A trajectory probability is the start distribution times policy times transition. Only the policy depends on \(\theta\):</p>
+        <div class="formula">
+          \[\nabla_\theta\log P_\theta(\tau)=\sum_{t=0}^{T-1}\nabla_\theta\log\pi_\theta(A_t\mid S_t)\]
+        </div>
+        <p>Rewards before time \(t\) do not multiply the score at time \(t\). Rearrange to the return from that time:</p>
+        <div class="formula">
+          \[\nabla_\theta J(\theta)=\mathbb{E}_{\pi_\theta}\!\left[\sum_{t=0}^{T-1}\nabla_\theta\log\pi_\theta(A_t\mid S_t)\,G_t\right]\]
+        </div>
+        <div class="paper">
+          <b>REINFORCE, \(\gamma=1\)</b>
+          <p>Sample an episode. For each \(t\), \(G_t=R_{t+1}+\cdots+R_T\) and \(\theta\leftarrow\theta+\alpha\,\nabla_\theta\log\pi_{\theta'}(A_t\mid S_t)\,G_t\). Use the old \(\theta'\) inside the score while the episode is processed.</p>
+        </div>
+        <h3>Policy gradient theorem</h3>
+        <div class="formula">
+          \[\nabla_\theta J(\theta)=\mathbb{E}_{\pi_\theta}\!\left[\nabla_\theta\log\pi_\theta(S,A)\,q_{\pi_\theta}(S,A)\right]\]
+        </div>
+        <p>The same form covers \(J_1\), average reward \(J_{avR}\), and \(\frac1{1-\gamma}J_{avV}\).</p>
+        <h3>Two scores you should be able to write</h3>
+        <div class="formula">
+          \[\pi_\theta(s,a)=\frac{e^{\phi(s,a)^\top\theta}}{\sum_{a'}e^{\phi(s,a')^\top\theta}},
+          \qquad
+          \nabla_\theta\log\pi_\theta(s,a)=\phi(s,a)-\mathbb{E}_{\pi_\theta}[\phi(s,\cdot)]\]
+          \[\mu(s)=\phi(s)^\top\theta,\quad a\sim\mathcal N(\mu(s),\sigma^2),
+          \qquad
+          \nabla_\theta\log\pi_\theta(s,a)=\frac{(a-\mu(s))\,\phi(s)}{\sigma^2}\]
+        </div>
+        <h3>Advantage</h3>
+        <p>Subtract any baseline \(B(s)\). The expected gradient does not change, because \(\sum_a\nabla_\theta\pi_\theta(s,a)=\nabla_\theta 1=0\). The useful baseline is \(v_{\pi_\theta}(s)\):</p>
+        <div class="formula">
+          \[A_{\pi}(s,a)=q_{\pi}(s,a)-v_{\pi}(s)\]
+          \[\nabla_\theta J(\theta)=\mathbb{E}_{\pi_\theta}\!\left[\nabla_\theta\log\pi_\theta(S,A)\,A_{\pi}(S,A)\right]\]
+        </div>
+        <p>The TD error is unbiased for the advantage:</p>
+        <div class="formula">
+          \[\mathbb{E}[R+\gamma v_\pi(S')-v_\pi(S)\mid s,a]=A_\pi(s,a)\]
+        </div>
+        <p>So one critic \(\hat v(s;u)=\phi(s)^\top u\) is enough. Actor-critic updates:</p>
+        <div class="formula">
+          \[\Delta u=\beta\,(G_t-\hat v(S_t;u))\,\phi(S_t)\]
+          \[\Delta\theta=\alpha\,(G_t-\hat v(S_t;u))\,\nabla_\theta\log\pi_\theta(S_t,A_t)\]
+        </div>
+        <p>TD versions replace \(G_t-\hat v(S_t)\) by \(R_{t+1}+\gamma\hat v(S_{t+1};u)-\hat v(S_t;u)\).</p>
+        <h3>Compatible critic, optional on the practice sheet</h3>
+        <p>Using \(\hat q(s,a;w)\) can bias the gradient. It stays exact when both hold:</p>
+        <ol class="clean">
+          <li>\(\nabla_w\hat q(s,a;w)=\nabla_\theta\log\pi_\theta(s,a)\)</li>
+          <li>\(w\) minimizes \(\mathbb{E}_{\pi_\theta}[(q_{\pi_\theta}(S,A)-\hat q(S,A;w))^2]\)</li>
+        </ol>
+        <p>Then \(\nabla_\theta J(\theta)=\mathbb{E}[\nabla_\theta\log\pi_\theta(S,A)\,\hat q(S,A;w)]\). The same argument applies to the advantage.</p>
+        <div class="pages">
+          <span>Corner 12–16 · score, cited</span>
+          <span>Corner 17 · REINFORCE</span>
+          <span>Corner 18–20 · theorem, softmax, Gaussian</span>
+          <span>Corner 22–23 · baseline and advantage, cited</span>
+          <span>Corner 29–30 · TD error and updates</span>
+          <span>Corner 31–33 · compatible FA, optional</span>
+        </div>
+      </section>
+
+      <section class="card" id="drill">
+        <p class="kicker">Write these by hand</p>
+        <h2>Two short calculations</h2>
+
+        <h3>DP grid</h3>
+        <p>Horizon \(N=2\). State \(x\in\{0,1,2\}\). Control \(u\in\{0,1\}\). Next state \(x'=\min(2,x+u)\). Stage cost \(g=x+3u\). Terminal cost \(J_2(x)=x^2\), so \(J_2(0)=0\), \(J_2(1)=1\), \(J_2(2)=4\). Initial state \(x_0=1\).</p>
+        <form id="dp-form">
+          <div class="grid-2">
+            <label class="field">\(J_1(0)\)<input name="j10" inputmode="decimal" required></label>
+            <label class="field">\(u_1^\star(0)\)<input name="u10" inputmode="decimal" required></label>
+            <label class="field">\(J_1(1)\)<input name="j11" inputmode="decimal" required></label>
+            <label class="field">\(u_1^\star(1)\)<input name="u11" inputmode="decimal" required></label>
+            <label class="field">\(J_1(2)\)<input name="j12" inputmode="decimal" required></label>
+            <label class="field">\(u_1^\star(2)\)<input name="u12" inputmode="decimal" required></label>
+            <label class="field">\(J_0(1)\)<input name="j0" inputmode="decimal" required></label>
+            <label class="field">\(u_0^\star(1)\)<input name="u0" inputmode="decimal" required></label>
+          </div>
+          <div class="row">
+            <button type="submit">Check DP</button>
+            <span id="dp-feedback" class="feedback"></span>
+          </div>
+        </form>
+
+        <h3>Two features</h3>
+        <p>Features \((\mathrm{rain},\mathrm{late})\). Breakfast \((1,0)\) has value 4. Dinner \((1,1)\) has value 9. Lunch is \((0,1)\). The value is linear in the features.</p>
+        <form id="fa-form">
+          <div class="grid-2">
+            <label class="field">\(w_1\) on rain<input name="w1" inputmode="decimal" required></label>
+            <label class="field">\(w_2\) on late<input name="w2" inputmode="decimal" required></label>
+            <label class="field">value at lunch<input name="v1" inputmode="decimal" required></label>
+          </div>
+          <div class="row">
+            <button type="submit">Check features</button>
+            <span id="fa-feedback" class="feedback"></span>
+          </div>
+        </form>
+
+        <h3>Five checks on the gradient</h3>
+        <ol class="quiz" id="quiz"></ol>
+      </section>
+
+      <p class="foot">Original revision notes for DSC6007. Not a copy of the lecture slides. Page chips point at the print PDFs already on this computer. Answers on the exam are in English; write the algebra, not a translation of the question.</p>
+    </main>
+  </div>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>
