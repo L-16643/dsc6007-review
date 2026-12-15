@@ -28,99 +28,88 @@
   </header>
   <div id="readbar"></div>
   <main class="home">
-    <p class="kicker">个人整理 · 先读讲解，再自己算</p>
-    <h1>动态规划与强化学习</h1>
-    <p class="lede">这门课是在不确定下做一串决策。前半有模型，从代价或折扣回报往回推；后半没有模型，从采样、特征和策略梯度里学。标成「关键」的四章是复习时优先做完的。</p>
+    <p class="kicker">按练习册来 · 大白话</p>
+    <h1>先看懂五道题，再看七段证明</h1>
+    <p class="lede">每一章都是同一件事：这是什么，用来干什么，公式的每一行在说人话，然后把练习册那道题算完，最后把标成 useful 的证明走一遍。考场用英文写，这里用中文把那一行在干什么讲清楚。</p>
     <ol class="chapters">
       <li>
         <span class="n">01</span>
         <div>
-          <h2>动态规划 <span class="tag">关键</span></h2>
-          <p>尾部已经最优之后，今天的控制还要比较什么？期望为什么写在 min 里面？状态滞后、扰动相关、预报，怎样写回原来的递推？</p>
+          <h2>动态规划 <span class="tag">题 1 · 证明</span></h2>
+          <p>从最后一天往前一天算。题 1 是带随机扰动的整数系统。要会的证明是：为什么这样倒推出来的就是最优。</p>
         </div>
         <a class="go" href="dp.html">开始阅读</a>
       </li>
       <li>
         <span class="n">02</span>
         <div>
-          <h2>最短路 <span class="tag">关键</span></h2>
-          <p>确定性系统怎样变成最短路，正向递推和关键路径在最大化还是最小化？label correcting 何时改标签，A* 改的是哪一个比较？</p>
+          <h2>最短路 <span class="tag">题 2</span></h2>
+          <p>给每点一个「目前最短」的标签，发现更短就改。题 2 那张图，最短是 7。</p>
         </div>
         <a class="go" href="spp.html">开始阅读</a>
       </li>
       <li>
         <span class="n">03</span>
         <div>
-          <h2>马尔可夫决策</h2>
-          <p>从代价换成折扣回报之后，MRP 的 \(v=(I-\gamma P)^{-1}r\) 在解什么？\(v^\star=Tv^\star\) 为什么唯一？</p>
+          <h2>马尔可夫 <span class="tag">证明</span></h2>
+          <p>从这里改成「奖励越大越好」。要会的证明是单调性：每个状态都更好，做一次备份之后还是更好。</p>
         </div>
         <a class="go" href="mdp.html">开始阅读</a>
       </li>
       <li>
         <span class="n">04</span>
         <div>
-          <h2>价值迭代与策略迭代</h2>
-          <p>压缩映射怎样给出误差？停下来的贪心策略离最优有多远？线性规划的约束为什么是每个动作一条？</p>
+          <h2>压缩和策略改进 <span class="tag">证明</span></h2>
+          <p>价值迭代为什么会收到唯一答案，以及「对旧价值贪心」为什么不会变差。</p>
         </div>
         <a class="go" href="vi.html">开始阅读</a>
       </li>
       <li>
         <span class="n">05</span>
         <div>
-          <h2>蒙特卡洛与 TD</h2>
-          <p>第一次访问和每一次访问差在哪？同一批数据上，TD 为什么会把 A 估成 B 的价值？</p>
+          <h2>蒙特卡洛 <span class="tag">题 3</span></h2>
+          <p>没有模型时，用看到的回报当价值。题 3 要分清第一次访问和每一次访问，并画出最像这批数据的那张图。</p>
         </div>
         <a class="go" href="mctd.html">开始阅读</a>
       </li>
       <li>
         <span class="n">06</span>
         <div>
-          <h2>无模型控制</h2>
-          <p>ε-greedy 的概率怎么分？SARSA 用的是下一步真的走了的动作，Q-learning 用的是哪一个？</p>
+          <h2>没有模型时怎么改策略 <span class="tag">证明</span></h2>
+          <p>为什么要记 \(q\) 而不是只记 \(v\)，以及贪心一步为什么整条策略都变好。</p>
         </div>
         <a class="go" href="control.html">开始阅读</a>
       </li>
       <li>
         <span class="n">07</span>
         <div>
-          <h2>线性函数近似 <span class="tag">关键</span></h2>
-          <p>状态装不进一张表时，\(x(s)^\top w\) 在逼近谁？两个已知状态怎样解出全部权重？线性 TD 为什么只是半梯度？</p>
+          <h2>线性函数近似 <span class="tag">题 5 · 证明</span></h2>
+          <p>价值写成特征乘权重。题 5 用早餐和晚餐解出两个权重。证明是把平方误差的导数设成 0。</p>
         </div>
         <a class="go" href="fa.html">开始阅读</a>
       </li>
       <li>
         <span class="n">08</span>
         <div>
-          <h2>策略梯度 <span class="tag">关键</span></h2>
-          <p>score 怎样把环境模型消掉？baseline 为什么不改变期望？advantage 和 TD 误差差在哪？</p>
+          <h2>策略梯度 <span class="tag">证明</span></h2>
+          <p>直接把策略的参数往回报高的方向推。要会推出 score，并说明只依赖状态的 baseline 不改变期望梯度。</p>
         </div>
         <a class="go" href="pg.html">开始阅读</a>
       </li>
       <li>
         <span class="n">09</span>
         <div>
-          <h2>多臂赌博机</h2>
-          <p>贪心为什么会线性后悔？UCB 的根号从 Hoeffding 的哪一步来？Thompson 抽的是后验还是样本均值？</p>
+          <h2>多臂赌博机 <span class="tag">题 4 · 证明</span></h2>
+          <p>从 Hoeffding 推出 UCB 的根号。题 4 的下一步选臂 B。</p>
         </div>
         <a class="go" href="bandits.html">开始阅读</a>
       </li>
     </ol>
     <section class="note">
-      <h2>怎么读</h2>
-      <p>每一章先讲「这一步在比较什么」，再给公式，然后把一道小题的每一行写完。答题在考场上用英文，这里的中文是用来把那一行代数看懂。前两章最小化代价，从马尔可夫决策起最大化折扣回报。</p>
-      <ul class="check-list">
-        <li><label><input type="checkbox" value="dp"><span>能从终端代价倒推，并把随机 \(w\) 的期望展开后再取 min。能把滞后或相关扰动收进增广状态。</span></label></li>
-        <li><label><input type="checkbox" value="spp"><span>能做一次 label correcting，说出 Dijkstra、SLF 和 A* 各改了什么，并能把 Viterbi 写成负对数最短路。</span></label></li>
-        <li><label><input type="checkbox" value="mdp"><span>能从 \(G_t\) 推出 \(v=r+\gamma Pv\)，并说明最优策略当且仅当它在每个状态取到 Bellman 最大。</span></label></li>
-        <li><label><input type="checkbox" value="vi"><span>能用残差写下 \(v^\star\) 的界，并区分价值迭代、策略迭代和 modified policy iteration。</span></label></li>
-        <li><label><input type="checkbox" value="mctd"><span>能区分 first-visit 和 every-visit，并说明批量 TD 拟合的是经验马尔可夫模型。</span></label></li>
-        <li><label><input type="checkbox" value="control"><span>能写出 ε-greedy、SARSA 和 Q-learning，并指出后两者的目标差在下一动作。</span></label></li>
-        <li><label><input type="checkbox" value="fa"><span>能用两个状态列出 \(x^\top w=\hat v\)，再点乘出第三个状态。知道线性 Q-learning 可以不收敛。</span></label></li>
-        <li><label><input type="checkbox" value="pg"><span>能写出 score、advantage，以及 TD 误差为什么估计 advantage。</span></label></li>
-        <li><label><input type="checkbox" value="bandit"><span>能从 Hoeffding 得到 UCB1 的半径，并说出 LinUCB 的置信项长什么样。</span></label></li>
-      </ul>
+      <h2>练习册上那张清单</h2>
+      <p>Useful：动态规划证明（讲义 1，页脚 47–49），单调性（讲义 3，页脚 47），压缩映射（讲义 4，页脚 10–13），策略改进（讲义 4，页脚 37），无模型那三段（讲义 6，页脚 8–10），正规方程（讲义 7，页脚 18），策略梯度（讲义 8，页脚 12–14 和 22），UCB（讲义 9，页脚 17–19）。</p>
+      <p>标成 optional 的，章末用一两句说它在证什么，不展开。页码是 print 版页脚。课件没有放在这个网站上。</p>
     </section>
-    <p class="foot">公式沿用课程符号。页码指本地 print 版讲义页脚上的数字。DP 导论在证明附近，PDF 阅读器页码大约比页脚少 2（阅读器 45–47 页 = 页脚 47–49）。课件没有放在这个网站上。</p>
   </main>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>

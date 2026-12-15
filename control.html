@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>无模型控制 · DSC6007</title>
+  <title>没有模型时怎么改策略 · DSC6007</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,460;8..60,560&display=swap" rel="stylesheet">
@@ -30,83 +30,53 @@
   <div class="sheet">
     <aside class="toc">
       <p>本章</p>
-      <a href="#q">为什么要 q</a>
-      <a href="#improve">贪心为什么更好</a>
-      <a href="#eps">ε-greedy</a>
-      <a href="#glie">GLIE</a>
-      <a href="#mc">蒙特卡洛控制</a>
-      <a href="#sarsa">SARSA</a>
-      <a href="#is">重要性采样</a>
-      <a href="#qlearn">Q-learning</a>
+      <a href="#what">这是什么</a>
+      <a href="#why">用来做什么</a>
+      <a href="#formula">公式在说什么</a>
+      <a href="#ex">看一个数</a>
+      <a href="#proof">证明在干什么</a>
     </aside>
     <article>
-      <p class="kicker">第 06 章 · 讲义 6</p>
-      <h1>无模型控制</h1>
-      <p class="meta">预测只回答「这个策略值多少」。控制还要把它改得更好，而且不能用 \(P\)。要会做的事：从 \(q\) 直接读出贪心策略，写清 ε-greedy 的概率，并指出 SARSA 用的是下一步真的走了的动作，Q-learning 用的是下一步估值最大的动作。</p>
+      <p class="kicker">第 06 章 · 讲义 6 页脚 8–10</p>
+      <h1>没有模型时怎么改策略</h1>
 
-      <h2 id="q">为什么要 q</h2>
-      <p>状态价值 \(v_\pi(s)=\mathbb{E}_\pi[G_t\mid S_t=s]\)。动作价值再多规定第一步的动作：\(q_\pi(s,a)=\mathbb{E}_\pi[G_t\mid S_t=s,A_t=a]\)。最优动作价值 \(q^\star(s,a)=\max_\pi q_\pi(s,a)\)，让 \(v\) 和 \(q\) 同时达到最大的是同一个 \(\pi^\star\)。</p>
-      <p>三者锁在一起：</p>
-      <div class="formula">\[q^\star(s,a)=\mathbb{E}[R_{t+1}+\gamma v^\star(S_{t+1})\mid s,a]\]
-      \[v^\star(s)=\max_a q^\star(s,a)\]
+      <h2 id="what">这是什么</h2>
+      <p>上一章只给一个固定策略打分。这一章要把它改得更好，而且仍然不知道转移概率 \(P\)。打分的对象从「状态值多少」换成「在这个状态选这个动作值多少」。</p>
+
+      <h2 id="why">用来做什么</h2>
+      <p>如果只知道状态价值 \(v^\star\)，选最优动作还得把每个动作代进模型里比。如果知道动作价值 \(q^\star(s,a)\)，最优动作就是让 \(q^\star\) 最大的那个，不需要 \(P\)。所以模型未知时，学的是 \(q\)。</p>
+
+      <h2 id="formula">公式在说什么</h2>
+      <div class="formula">\[v_\pi(s)=\mathbb{E}_\pi[G_t\mid S_t=s]\]
+      \[q_\pi(s,a)=\mathbb{E}_\pi[G_t\mid S_t=s,A_t=a]\]</div>
+      <p>人话：\(v\) 是「从这里按策略走下去，期望共拿多少」。\(q\) 多规定了第一步必须走动作 \(a\)，之后再按策略走。</p>
+      <div class="formula">\[v^\star(s)=\max_a q^\star(s,a)\]
       \[q^\star(s,a)=r_{sa}+\gamma\sum_{s'}p_{sas'}\max_{a'}q^\star(s',a')\]</div>
-      <p>若手里是 \(v^\star\)，选最优动作仍要把每个 \(a\) 代进模型里比较。若手里是 \(q^\star\)，最优策略不用 \(P\)：</p>
-      <div class="formula">\[\pi^\star(a\mid s)=1\quad\text{当 }a=\arg\max_{a'}q^\star(s,a'),\quad\text{否则为 }0\]</div>
-      <p>模型未知时，控制算法学的是 \(Q(s,a)\)，不是 \(V(s)\)。</p>
+      <p>人话：一个状态的最优价值，就是它最好的那个动作的价值。一个动作的最优价值，是这一步的奖励，加上折扣后、下一状态最优价值的平均。最优策略就是每个状态选 \(q^\star\) 最大的动作。</p>
+      <div class="formula">\[\pi'(s)=\arg\max_a q_\pi(s,a)\]</div>
+      <p>人话：对当前策略的 \(q\) 贪心，得到一个新策略。下面要证明这个新策略不会更差。</p>
 
-      <h2 id="improve">贪心为什么更好</h2>
-      <p>对当前的 \(q_\pi\) 贪心，得到 \(\pi'(s)=\arg\max_a q_\pi(s,a)\)。在原来的策略下，这个新动作至少不差：\(q_\pi(s,\pi'(s))\ge v_\pi(s)\)。把这个不等式沿 \(\pi'\) 展开，下一步、下下一步都换成贪心动作，右边就变成 \(v_{\pi'}(s)\)。所以 \(v_{\pi'}\ge v_\pi\)。这是没有模型时的策略改进，和上一章的 \(T_{\hat\pi}v_\pi=Tv_\pi\) 是同一句话。</p>
-      <p>只沿着一条确定性策略采样，许多 \((s,a)\) 永远看不到，\(Q\) 就无法改那些动作。改进之前必须探索。</p>
-
-      <h2 id="eps">ε-greedy</h2>
-      <p>以概率 \(1-\varepsilon\) 选当前 \(Q\) 最大的动作，其余概率在全部动作上均匀分。动作个数记成 \(|A|\)：</p>
-      <div class="formula">\[\pi(a\mid s)=\begin{cases}\varepsilon/|A|+1-\varepsilon & a=\arg\max_{a'}Q(s,a')\\ \varepsilon/|A| & \text{其他}\end{cases}\]</div>
-      <p>每个动作的概率都至少是 \(\varepsilon/|A|\)，所以探索不会把某个动作永久关掉。对任意 ε-greedy 的 \(\pi\)，再按 \(q_\pi\) 做一个新的 ε-greedy 策略 \(\pi'\)，仍有 \(v_{\pi'}\ge v_\pi\)。证明先对动作分布平均：新策略放在最大动作上的质量是 \(1-\varepsilon\)，再加每处都有的 \(\varepsilon/|A|\)，这个平均不低于旧策略的 \(v_\pi(s)\)，然后沿轨迹展开。</p>
+      <h2 id="ex">看一个数</h2>
       <div class="work">
-        <h3>两个动作时的概率</h3>
-        <p>\(|A|=2\)，\(\varepsilon=0.2\)。贪心动作的概率是 \(0.2/2+0.8=0.9\)，另一个动作是 \(0.1\)。两个概率相加是 1，而且没有动作是 0。</p>
+        <h3>贪心一步</h3>
+        <p>某状态上，旧策略选动作 \(a\)，\(q(s,a)=1\)。另一个动作 \(b\) 有 \(q(s,b)=4\)。贪心就改选 \(b\)。只看这一下，期望从 1 变成 4，已经更好。证明要说明的是：不只这一下，把以后每一步都改成贪心，整条期望仍然不会变差。</p>
       </div>
 
-      <h2 id="glie">GLIE</h2>
-      <p>Greedy in the limit of infinite exploration 有两条。每对 \((s,a)\) 被访问无穷次，\(N_k(s,a)\to\infty\)。同时策略收敛到贪心：\(k\to\infty\) 时，\(\pi_k(a\mid s)\) 变成「只在当前 \(Q_k\) 的最大动作上为 1」。ε-greedy 只要 \(\varepsilon_k=1/k\)，就满足 GLIE。\(\varepsilon\) 固定成常数则第二条失败，探索永远不消失。</p>
-
-      <h2 id="mc">蒙特卡洛控制</h2>
-      <p>评估用 on-policy 的蒙特卡洛：在当前 \(\pi\) 下采样整条回合，对见到的 \((s,a)\) 用 first-visit 或 every-visit，把 \(Q(s,a)\) 更新成这些 \(G_t\) 的平均。</p>
-      <p>GLIE 蒙特卡洛控制把评估和改进接在同一条循环里。第 \(k\) 条回合开始前设 \(\varepsilon=1/k\)，\(\pi_k\) 是对当前 \(Q\) 的 ε-greedy。跑完这条回合后，对沿途每个 \((S_t,A_t)\)</p>
-      <div class="formula">\[N(S_t,A_t)\leftarrow N+1,\qquad Q(S_t,A_t)\leftarrow Q+\frac{1}{N}\big(G_t-Q\big)\]</div>
-      <p>在 GLIE 下，\(Q\) 收敛到 \(q^\star\)。讲义页脚 22–23。</p>
-
-      <h2 id="sarsa">SARSA</h2>
-      <p>不等回合结束。名字就是更新用到的五元组 \((S_t,A_t,R_{t+1},S_{t+1},A_{t+1})\)：</p>
-      <div class="formula">\[Q(S_t,A_t)\leftarrow Q(S_t,A_t)+\alpha\big(R_{t+1}+\gamma Q(S_{t+1},A_{t+1})-Q(S_t,A_t)\big)\]</div>
-      <p>\(A_{t+1}\) 是下一步按当前策略真的抽到的动作，所以 SARSA 是 on-policy：评估的策略和产生数据的策略是同一个，通常就是 ε-greedy。每一步都先用这一步的转移评估，再把策略改成对新 \(Q\) 的 ε-greedy。</p>
-      <p>收敛要两条。策略序列是 GLIE。步长 \(\sum_t\alpha_t=\infty\) 且 \(\sum_t\alpha_t^2\lt\infty\)，例如 \(\alpha_t=1/t\)。实践里常把 \(\alpha\) 定成常数，那只满足第一条求和发散，理论保证用的是上面这一对。</p>
-
-      <h2 id="is">重要性采样</h2>
-      <p>行为策略 \(\pi'\) 负责采样，目标策略 \(\pi\) 才是要评估的那个，这是 off-policy。期望可以换测度：</p>
-      <div class="formula">\[\mathbb{E}_{X\sim P}[f(X)]=\mathbb{E}_{X\sim Q}\!\left[\frac{p(X)}{q(X)}f(X)\right]\]</div>
-      <p>整段回报的修正是从 \(t\) 到结束、每一步策略概率的乘积：</p>
-      <div class="formula">\[G_t^{\pi/\pi'}=\left(\prod_{k=t}^{T}\frac{\pi(A_k\mid S_k)}{\pi'(A_k\mid S_k)}\right)G_t\]</div>
-      <p>再用 \(G_t^{\pi/\pi'}\) 做增量更新。乘积的方差很大，尤其是两条策略差得远、回合又长的时候。</p>
-
-      <h2 id="qlearn">Q-learning</h2>
-      <p>学 \(Q\) 时可以不乘那一串比值。行为策略 \(\pi'\) 选出真正执行的 \(A_t\)。目标里的下一个动作不沿用 \(A_{t+1}\)，而改成目标策略会选的动作。目标策略若对 \(Q\) 贪心，这一项就是 max：</p>
-      <div class="formula">\[Q(S_t,A_t)\leftarrow Q(S_t,A_t)+\alpha\left(R_{t+1}+\gamma\max_{a'}Q(S_{t+1},a')-Q(S_t,A_t)\right)\]</div>
-      <p>SARSAMAX 就是这件事配上 ε-greedy 的行为策略：按 \(\pi'\) 走一步，用 max 更新 \(Q\)，再把 \(\pi'\) 改成对新 \(Q\) 的 ε-greedy。通常的步长条件下，\(Q\to q^\star\)。Q-learning 是 off-policy，因为产生 \(A_t\) 的策略可以一直探索，更新目标却在假设下一步会贪心。</p>
-      <div class="work">
-        <h3>同一步，两个目标</h3>
-        <p>设 \(\gamma=1\)，\(\alpha=\tfrac12\)，\(Q(s,a)=1\)，而下一状态上 \(Q(s',a)=0\)、\(Q(s',b)=4\)。这一步奖励 \(R=1\)。行为策略下一步真的选了 \(a\)，贪心则会选 \(b\)。</p>
-        <p>SARSA 的目标是 \(1+0=1\)，和当前 \(Q(s,a)\) 一样，更新后仍是 1。Q-learning 的目标是 \(1+\max(0,4)=5\)，更新是 \(1+\tfrac12(5-1)=3\)。差出来的 2 完全来自「用没走的那个更大的动作」。</p>
-      </div>
+      <h2 id="proof">证明在干什么</h2>
+      <p>页脚 8 把三条最优关系串起来。\(q^\star(s,a)\) 是最优策略下、先做 \(a\) 再往后的期望，所以等于「奖励 + 折扣后的 \(v^\star\)」。而 \(v^\star(s)\) 又是所有动作里最大的 \(q^\star\)。把第二句代进第一句，就得到上面那条带 \(\max\) 的方程。</p>
+      <p>页脚 9 是直接的用法：\(\pi^\star(a\mid s)=1\) 当且仅当 \(a\) 让 \(q^\star(s,\cdot)\) 最大。有了 \(q^\star\) 就不用 \(P\)。</p>
+      <p>页脚 10 是改进。记 \(\pi'\) 为对 \(q_\pi\) 贪心。在旧策略的价值下，新动作至少不差：</p>
+      <div class="formula">\[v_\pi(s)=q_\pi(s,\pi(s))\le q_\pi(s,\pi'(s))\]</div>
+      <p>右边是「这一步用新动作，之后仍用旧价值」。把下一步也换成新动作，右边继续不下降，因为下一步的旧价值又不大于新动作的 \(q_\pi\)。一步一步换下去，右边变成「全程都用 \(\pi'\)」的期望，也就是 \(v_{\pi'}(s)\)。所以 \(v_{\pi'}\ge v_\pi\)。</p>
       <div class="paper">
         <b>卷面英文</b>
-        <p>Sarsa updates toward \(R_{t+1}+\gamma Q(S_{t+1},A_{t+1})\), where \(A_{t+1}\) is the action actually taken by the behaviour policy. Q-learning updates toward \(R_{t+1}+\gamma\max_a Q(S_{t+1},a)\). An ε-greedy policy is GLIE when \(\varepsilon_k=1/k\).</p>
+        <p>\(v^\star(s)=\max_a q^\star(s,a)\), and \(q^\star(s,a)=\mathbb{E}[R_{t+1}+\gamma v^\star(S_{t+1})\mid s,a]\). Therefore an optimal action can be read off from \(q^\star\) without \(P\).</p>
+        <p>If \(\pi'(s)=\arg\max_a q_\pi(s,a)\), then \(v_\pi(s)\le q_\pi(s,\pi'(s))\). Expanding the right-hand side and replacing every later action by \(\pi'\) never decreases it, so \(v_\pi(s)\le v_{\pi'}(s)\).</p>
       </div>
       <div class="pager">
-        <a href="mctd.html">上一章 · 蒙特卡洛与 TD</a>
-        <a href="fa.html">下一章 · 函数近似</a>
+        <a href="mctd.html">上一章 · 蒙特卡洛</a>
+        <a href="fa.html">下一章 · 线性函数近似</a>
       </div>
-      <p class="foot">对照讲义 6 的 print 版：\(q\) 与最优性在页脚 6–9，策略改进在页脚 10，on-policy 蒙特卡洛在页脚 14，ε-greedy 在页脚 17–18，GLIE 在页脚 21–23，SARSA 在页脚 26–28，重要性采样在页脚 31，Q-learning 在页脚 32–34。</p>
     </article>
   </div>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>

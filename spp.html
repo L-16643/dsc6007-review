@@ -30,156 +30,53 @@
   <div class="sheet">
     <aside class="toc">
       <p>本章</p>
-      <a href="#why">为什么是最短路</a>
-      <a href="#both">两个方向</a>
-      <a href="#forward">正向递推</a>
-      <a href="#cpa">关键路径</a>
-      <a href="#hmm">隐马尔可夫</a>
-      <a href="#label">标签在记什么</a>
-      <a href="#algo">一次松弛</a>
-      <a href="#proof">三句证明</a>
-      <a href="#rules">取出谁</a>
-      <a href="#init">用一条路热启动</a>
-      <a href="#demo">逐步看一条路</a>
+      <a href="#what">这是什么</a>
+      <a href="#why">用来做什么</a>
+      <a href="#formula">公式在说什么</a>
+      <a href="#ex">题 2 怎么做</a>
+      <a href="#opt">证明是选读</a>
     </aside>
     <article>
-      <p class="kicker">第 02 章 · 讲义 2，页脚 48–70</p>
+      <p class="kicker">第 02 章 · 练习册题 2</p>
       <h1>最短路</h1>
-      <p class="meta">要会做的事：维护 \(d_i\) 和 UPPER，用 \(d_i+a_{ij}\lt\min\{d_j,\mathrm{UPPER}\}\) 决定改不改标签。能说出没有负环时算法会停，以及 A* 改的是和 UPPER 的比较。</p>
 
-      <h2 id="why">为什么确定性系统变成最短路</h2>
-      <p>没有随机 \(w\) 时，从起点到终点的每条控制序列都是图上的一条路，阶段代价是边权。最小总代价就是最短路。动态规划在分层图上从终点往回算；label correcting 从起点往前搜，两种写法在问同一件事：到这里的最短长度是多少。</p>
-      <p>图上要有一个起点 \(s\) 和一个终点 \(t\)。\(a_{ij}\) 是 \(i\) 到 \(j\) 的边权，没有边就当成 \(\infty\)。没有负环时最短路才有意义：绕一个总长度为负的圈，长度可以无限下降。后面的 label correcting 用了更强的假设，每条边的长度非负。讲义页脚 48。</p>
-      <p>确定性还有一个直接后果：给定策略和 \(x_0\)，后面的状态全部能算出来，闭环并不能比开环更便宜。随机问题没有这个结论。</p>
+      <h2 id="what">这是什么</h2>
+      <p>图上每条边有一个长度。最短路就是从起点走到终点，边长加起来最小的那条。没有随机扰动时，动态规划的一串控制就是图上的一条路，阶段代价就是边长，所以最小代价就是最短路。</p>
+      <p>Label correcting 不从终点倒推，而从起点往外探。每个点记一个标签 \(d_i\)：目前已经发现的、从起点到这里的某条路有多长。发现更短的就改标签，所以叫 correcting。</p>
 
-      <h2 id="both">两个方向</h2>
-      <p>有限状态、没有扰动时，每个控制就是一条带费用的转移。若好几个控制都走到同一个下一状态，只保留费用最低的那条。于是问题就是分层图上从起点 \(s\) 到人工终点 \(t\) 的最短路。终端代价是 \(x_N\) 连到 \(t\) 的边。</p>
-      <div class="formula">\[J_N(i)=a^N_{it},\qquad J_k(i)=\min_{j\in S_{k+1}}\big(a^k_{ij}+J_{k+1}(j)\big)\]</div>
-      <p>\(a^k_{ij}=\infty\) 表示第 \(k\) 阶段没有控制能从 \(i\) 走到 \(j\)。\(J_0(s)\) 就是最短路长度。这是「确定性系统写成最短路」。讲义页脚 15–17。</p>
-      <p>反过来也行。把阶段数固定成 \(N\)，令 \(J_k(i)\) 为「从 \(i\) 出发、还要走 \(N-k\) 步到达 \(t\)」的最优费用。最后一动只剩直达终点的边，更早的阶段是</p>
-      <div class="formula">\[J_{N-1}(i)=a_{it},\qquad J_k(i)=\min_j\big(a_{ij}+J_{k+1}(j)\big)\]</div>
-      <p>所以最短路也能写成确定性有限状态系统。讲义页脚 18。</p>
+      <h2 id="why">用来做什么</h2>
+      <p>题 2 给一张有向图，让你用任何一种 label correcting，手算从节点 1 到节点 5 的最短路，并把每一步写出来。</p>
+      <p>边长都要非负，而且不能有负环。有负环的话，绕圈可以让长度无限变小，最短路本身没意义。</p>
 
-      <h2 id="forward">正向递推</h2>
-      <p>从 \(s\) 到 \(t\) 的最短路，反过来走也是从 \(t\) 到 \(s\) 的最短路。因此确定性图上可以倒过来，从起点往终点推。随机问题没有这个对称，不能这么做。</p>
-      <p>\(\tilde J_k(j)\) 叫 cost-to-arrive：从 \(s\) 走到这一层的状态 \(j\)，目前最短花了多少。</p>
-      <div class="formula">\[\tilde J_N(j)=a^0_{sj},\qquad
-      \tilde J_k(j)=\min_i\big(a^{N-k}_{ij}+\tilde J_{k+1}(i)\big)\]</div>
-      <p>最后 \(\tilde J_0(t)=\min_i(a^N_{it}+\tilde J_1(i))\)。下标和讲义一致：\(\tilde J\) 的时间是倒着数的，数值本身是从起点累加出来的。</p>
+      <h2 id="formula">公式在说什么</h2>
+      <p>手里有三样东西。\(d_i\) 是到 \(i\) 的目前最短。UPPER 是到终点 \(t\) 的目前最短，一开始是无穷。OPEN 里放「标签刚改过、它的出边还没检查」的点。</p>
+      <div class="formula">\[d_i+a_{ij}\lt\min\{d_j,\ \mathrm{UPPER}\}\]</div>
+      <p>人话：从 \(i\) 再走一条边到 \(j\)，比「现在到 \(j\) 的标签」更短，并且也比「现在已经知道的到终点的路」更短，才值得改。改完令 \(d_j=d_i+a_{ij}\)，父节点记成 \(i\)。\(j\) 不是终点就把 \(j\) 放进 OPEN。\(j\) 是终点就更新 UPPER，终点不必进 OPEN。OPEN 空了就停。父节点从终点往回指，就是那条路。</p>
+      <p>取出 OPEN 里谁，算法没规定。先进先出、后进先出都可以。边权非负时，每次取 OPEN 里标签最小的那个，就是 Dijkstra，每个点最多进一次 OPEN。</p>
+
+      <h2 id="ex">题 2 怎么做</h2>
       <div class="work">
-        <h3>同一张两层图，两个方向</h3>
-        <p>第 0 层只有 \(s\)。第 1 层有 \(a,b\)。终点是 \(t\)。边：\(s\to a\) 费用 3，\(s\to b\) 费用 1，\(a\to t\) 费用 1，\(b\to t\) 费用 4。</p>
-        <p>倒推：\(J(a)=1\)，\(J(b)=4\)，\(J(s)=\min(3+1,\ 1+4)=4\)，走 \(s\to a\to t\)。</p>
-        <p>正推：到达 \(a\) 花 3，到达 \(b\) 花 1。到达 \(t\) 是 \(\min(3+1,\ 1+4)=4\)。答案相同，父指针也指向 \(a\)。</p>
+        <h3>先把图抄成边</h3>
+        <p>\(1\to 2\) 长 15，\(1\to 3\) 长 2，\(2\to 3\) 长 1，\(3\to 2\) 长 7，\(2\to 4\) 长 1，\(2\to 5\) 长 10，\(3\to 4\) 长 3，\(4\to 3\) 长 70，\(4\to 5\) 长 2。起点 1，终点 5。</p>
       </div>
-
-      <h2 id="cpa">关键路径</h2>
-      <p>项目计划把「阶段」画成节点，把「一件必须做完才能进入下一阶段的活动」画成边，边权是工期，而且工期为正。阶段 \(i\) 的完成时间是从开工节点到 \(i\) 的所有路径里，工期之和的最大值。图没有环，所以路径有限，这个最大一定存在。</p>
-      <div class="formula">\[T_i=\max_{p:\,1\to i} D_p\]</div>
-      <p>给出这个最大值的路径叫关键路径。关键活动一旦拖延，整个项目就拖延。非关键活动有松弛：把它加长一点，只要不超过关键路径的长度，总工期不变。这是最长路，不是最短路；算法仍是按阶段的动态规划，只是把 min 换成 max。讲义页脚 23–27 讲的是这件事。</p>
-      <div class="work">
-        <h3>三个阶段</h3>
-        <p>节点 1 开工，2 是中间阶段，3 收工。活动 \(1\to 2\) 要 3，\(1\to 3\) 要 4，\(2\to 3\) 要 2。</p>
-        <p>\(T_1=0\)，\(T_2=3\)，\(T_3=\max(4,\ 3+2)=5\)。关键路径是 \(1\to 2\to 3\)。直达的 \(1\to 3\) 有 1 个单位松弛，它不是关键活动。</p>
-      </div>
-
-      <h2 id="hmm">隐马尔可夫</h2>
-      <p>状态走一条马尔可夫链，转移概率 \(p_{ij}\)，但你看不到状态，只看到观测 \(z\)。在未知转移 \(i\to j\) 上看到 \(z\) 的概率是 \(r(z;i,j)\)，各次观测独立。给定观测序列 \(z_1,\ldots,z_N\)，要选一条状态序列，使联合概率最大。</p>
-      <div class="formula">\[P(x_0,\ldots,x_N,z_1,\ldots,z_N)=\pi_{x_0}\prod_{k=1}^{N} p_{x_{k-1}x_k}\,r(z_k;x_{k-1},x_k)\]</div>
-      <p>分母 \(P(z)\) 不依赖你选的序列，所以最大化联合概率即可。取负对数，乘积变成求和，最大化变成最短路：</p>
-      <div class="formula">\[\min\; -\log\pi_{x_0}-\sum_{k=1}^{N}\log\big(p_{x_{k-1}x_k}\,r(z_k;x_{k-1},x_k)\big)\]</div>
-      <p>格子图上，从虚拟起点连到 \(x_0\) 的边长是 \(-\log\pi_{x_0}\)，每一层转移的边长是 \(-\log(p\,r)\)，\(p=0\) 就没有这条边，最后连到虚拟终点的边长是 0。边长都非负。</p>
-      <p>这条最短路用正向动态规划来算，就是 Viterbi。不必等整段观测结束才能动手，新观测来了可以接着推：</p>
-      <div class="formula">\[D_0(x_0)=-\log\pi_{x_0},\qquad
-      D_{k+1}(x_{k+1})=\min_{x_k:\,p>0}\Big(D_k(x_k)-\log\big(p_{x_k x_{k+1}}r(z_{k+1};x_k,x_{k+1})\big)\Big)\]</div>
-      <p>argmin 记下父节点，从最后一层指回去就是估计出的状态序列。讲义页脚 33–37。</p>
-
-      <h2 id="label">标签在记什么</h2>
-      <p>\(d_i\) 不是最终答案，是「目前已经发现的、从 \(s\) 到 \(i\) 的某条路的长度」。一开始 \(d_s=0\)，其余 \(d_i=\infty\)。UPPER 是目前已发现的、从 \(s\) 到 \(t\) 的最好长度，一开始是 \(\infty\)。</p>
-      <p>OPEN 里放还没检查出边的节点。一个节点的标签变小，说明发现了更短的来路，它必须再进 OPEN，因为它的出边也可能把后面的节点改短。这就是 correcting：标签允许被改好多次。</p>
-
-      <h2 id="algo">一次松弛</h2>
+      <p>下面用先进先出。别的顺序中间过程不同，最后的最短长度必须一样。</p>
       <ol class="steps">
-        <li>令 \(d_s=0\)，\(d_i=\infty\)（\(i\neq s\)），\(\mathrm{UPPER}=\infty\)。把 \(s\) 放进 OPEN。</li>
-        <li>从 OPEN 取出一个节点 \(i\)。对它的每个后继 \(j\)，检查 \(d_i+a_{ij}\lt\min\{d_j,\mathrm{UPPER}\}\)。</li>
-        <li>若成立：令 \(d_j\leftarrow d_i+a_{ij}\)，并把 \(i\) 记成 \(j\) 的父节点。</li>
-        <li>\(j\neq t\) 时，若 \(j\) 不在 OPEN 里，把它放进去。\(j=t\) 时，令 \(\mathrm{UPPER}=d_t\)。终点不必进 OPEN。</li>
-        <li>OPEN 空了就停。若存在 \(s\) 到 \(t\) 的路，UPPER 就是最短路长度；父指针把这条路指出来。</li>
+        <li>开始：\(d_1=0\)，其余是 \(\infty\)，UPPER \(=\infty\)，OPEN \(=\{1\}\)。</li>
+        <li>取出 1。\(1\to 2\) 得到 \(d_2=15\)，父节点 1。\(1\to 3\) 得到 \(d_3=2\)，父节点 1。OPEN \(=\{2,3\}\)。</li>
+        <li>取出 2。\(2\to 3\) 是 \(15+1=16\)，不比 \(d_3=2\) 小，不改。\(2\to 4\) 得到 \(d_4=16\)，父节点 2。\(2\to 5\) 得到 \(d_5=25\)，UPPER \(=25\)。OPEN \(=\{3,4\}\)。</li>
+        <li>取出 3。\(3\to 2\) 是 \(2+7=9\)，比 15 小，也比 UPPER 小，所以 \(d_2=9\)，父节点改成 3，2 再次进 OPEN。\(3\to 4\) 是 \(2+3=5\)，比 16 小，\(d_4=5\)，父节点改成 3。OPEN \(=\{4,2\}\)。</li>
+        <li>取出 4。\(4\to 3\) 是 \(5+70\)，比 \(d_3=2\) 差，不改。\(4\to 5\) 是 \(5+2=7\)，比 25 小，所以 \(d_5=7\)，UPPER \(=7\)，父节点是 4。</li>
+        <li>再取出 2。\(9+1\) 到不了比 2 更短的 3，\(9+1=10\) 也不比 \(d_4=5\) 短，\(9+10=19\) 也不比 UPPER \(=7\) 短。OPEN 空了。</li>
       </ol>
-      <p>比较里的 \(\min\{d_j,\mathrm{UPPER}\}\) 有两层意思。小于 \(d_j\) 才是真正更短的到 \(j\) 的路。小于 UPPER 才可能成为通往终点的有用前缀：一条已经比「目前最好的到终点的路」更长的前缀，接上非负的后续也不会更好。课程在非负权的图上使用这个检验。</p>
+      <p>UPPER \(=7\)。从父节点往回：5 的父亲是 4，4 的父亲是 3，3 的父亲是 1。最短路是 \(1\to 3\to 4\to 5\)，长度 \(2+3+2=7\)。</p>
+      <p>节点 2 的标签从 15 改成 9，并且第二次进入 OPEN。这就是 correcting：没规定「先取最小标签」时，一个点可以再变短。</p>
 
-      <h2 id="proof">三句证明</h2>
-      <p>讲义页脚 57–59 把正确性拆成三句，practice set 标成 optional，但每句都很短。</p>
-      <ul class="clean">
-        <li><b>会停。</b> \(j\) 每次进入 OPEN，\(d_j\) 都严格变小，而且等于某条 \(s\to j\) 路的长度。没有负环时，比第一次有限标签更短的路只有有限条，所以标签不能无限下降。</li>
-        <li><b>根本没有路。</b> 若存在指向 \(t\) 的边 \((i,t)\)，而 \(i\) 又能进入 OPEN，那么 \(s\) 就能到 \(t\)。所以这些 \(i\) 都进不了 OPEN，UPPER 保持初始的 \(\infty\)。</li>
-        <li><b>有路时 UPPER 正好是最短长度。</b> 设最短路是 \((s,j_1,\ldots,j_k,t)\)。它的每一段前缀也是到该点的最短路。若结束时 UPPER 仍大于这条路的长度，则 \(j_k\) 从未以最优标签进入 OPEN，否则 \(d_{j_k}+a_{j_kt}\) 会把 UPPER 改成最短长度。同样的理由往回推到 \(j_1\)。但 \(j_1\) 在第一步就会以边 \((s,j_1)\) 的长度进入 OPEN。矛盾。</li>
-      </ul>
-
-      <h2 id="rules">取出谁</h2>
-      <table>
-        <thead><tr><th>规则</th><th>在比较什么</th></tr></thead>
-        <tbody>
-          <tr><td>广度优先，Bellman–Ford</td><td>先进先出：从 OPEN 顶部取出，新节点放到底部。页底的图用的就是这个顺序，节点可以再次进入。</td></tr>
-          <tr><td>深度优先</td><td>后进先出：取出和放入都在顶部。通常更省内存。</td></tr>
-          <tr><td>Best-first，也就是 Dijkstra</td><td>每次取出 OPEN 里 \(d_i\) 最小的节点。边权非负时，每个节点最多进一次 OPEN。代价是每次都要找当前最小标签。</td></tr>
-          <tr><td>Small-label-first</td><td>新标签不大于 OPEN 当前顶部的标签时，插到顶部；否则插到底部。Large-label-last 再把偏大的顶部节点挪到底部。</td></tr>
-          <tr><td>A*</td><td>若 \(h_j\ge 0\) 是 \(j\) 到 \(t\) 的最短距离的下界，把针对 UPPER 的比较改成 \(d_i+a_{ij}+h_j\lt\mathrm{UPPER}\)。下界越紧，被提前丢掉的路越多。</td></tr>
-        </tbody>
-      </table>
-      <div class="paper">
-        <b>卷面英文</b>
-        <p>A label \(d_j\) is the length of some path from \(s\) to \(j\) found so far. It is reduced only when \(d_i+a_{ij}\) is strictly smaller than both \(d_j\) and UPPER. A* replaces the test against UPPER by \(d_i+a_{ij}+h_j\), where \(h_j\) is a lower bound on the shortest distance from \(j\) to \(t\).</p>
-      </div>
-
-      <h2 id="init">用一条路热启动</h2>
-      <p>默认是 \(d_s=0\)、其余为 \(\infty\)。若手里已经有一条从 \(s\) 到 \(t\) 的路 \(P\)，可以把它写进初值：\(P\) 上的节点用「沿 \(P\) 走到这里的长度」当 \(d_i\)，不在 \(P\) 上的仍是 \(\infty\)，UPPER 取这条路的总长。UPPER 越接近真正的最短长度，能通过 \(\min\{d_j,\mathrm{UPPER}\}\) 检验的节点越少，OPEN 更小。讲义页脚 68–69。</p>
-
-      <h2 id="demo">逐步看一条路</h2>
-      <p>边：\(1\to 2\) 费用 4，\(1\to 3\) 费用 2，\(2\to 3\) 费用 1，\(2\to 4\) 费用 5，\(3\to 2\) 费用 1，\(3\to 4\) 费用 3。取出顺序是先进先出。圆点上的数是当前标签，绿圈表示还在 OPEN 里。</p>
-      <div class="board">
-        <div class="panel">
-          <svg id="spp-svg" viewBox="0 0 440 250" role="img" aria-label="最短路示例图">
-            <defs>
-              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                <path d="M 0 1 L 8 5 L 0 9 z" fill="#8a8175"></path>
-              </marker>
-            </defs>
-            <path class="edge" data-edge="1-2" d="M78 108 C 120 70, 150 48, 188 48" marker-end="url(#arrow)"></path>
-            <path class="edge" data-edge="1-3" d="M78 132 C 120 170, 150 202, 188 202" marker-end="url(#arrow)"></path>
-            <path class="edge" data-edge="2-3" d="M210 68 C 230 110, 230 140, 210 182" marker-end="url(#arrow)"></path>
-            <path class="edge" data-edge="3-2" d="M190 182 C 160 140, 160 110, 190 68" marker-end="url(#arrow)"></path>
-            <path class="edge" data-edge="2-4" d="M228 48 C 280 48, 320 80, 352 112" marker-end="url(#arrow)"></path>
-            <path class="edge" data-edge="3-4" d="M228 202 C 280 202, 320 160, 352 132" marker-end="url(#arrow)"></path>
-            <text x="140" y="62" font-size="13">4</text>
-            <text x="140" y="196" font-size="13">2</text>
-            <text x="232" y="128" font-size="13">1</text>
-            <text x="158" y="128" font-size="13">1</text>
-            <text x="300" y="78" font-size="13">5</text>
-            <text x="300" y="186" font-size="13">3</text>
-            <g class="node" data-node="1" transform="translate(60,120)"><circle r="22"></circle><text text-anchor="middle" y="-4" font-size="13">1</text><text class="d" text-anchor="middle" y="12" font-size="12">0</text></g>
-            <g class="node" data-node="2" transform="translate(210,48)"><circle r="22"></circle><text text-anchor="middle" y="-4" font-size="13">2</text><text class="d" text-anchor="middle" y="12" font-size="12">∞</text></g>
-            <g class="node" data-node="3" transform="translate(210,192)"><circle r="22"></circle><text text-anchor="middle" y="-4" font-size="13">3</text><text class="d" text-anchor="middle" y="12" font-size="12">∞</text></g>
-            <g class="node" data-node="4" transform="translate(370,120)"><circle r="22"></circle><text text-anchor="middle" y="-4" font-size="13">4</text><text class="d" text-anchor="middle" y="12" font-size="12">∞</text></g>
-          </svg>
-        </div>
-        <div class="panel">
-          <p id="spp-title" class="kicker"></p>
-          <p id="spp-note"></p>
-          <p class="mono">OPEN = <span id="spp-open"></span><br>UPPER = <span id="spp-upper"></span><br>父节点 <span id="spp-parent"></span></p>
-          <ol class="log" id="spp-log"></ol>
-        </div>
-      </div>
-      <div class="row">
-        <button type="button" id="spp-prev" class="ghost">上一步</button>
-        <button type="button" id="spp-next">下一步</button>
-      </div>
-      <p>走到最后应看到 UPPER \(=5\)，路是 \(1\to 3\to 4\)。节点 2 的标签会从 4 改成 3，并第二次进入 OPEN。这就是它和 Dijkstra 的差别：这里没有总是先取最小标签，所以标签还可以再降。</p>
+      <h2 id="opt">证明是选读</h2>
+      <p>练习册把讲义 2 页脚 57–59 标成 optional。那三句是：没有负环所以标签不能无限下降，算法会停；根本没有路时 UPPER 保持无穷；有路时，结束后的 UPPER 正好是最短长度，因为最短路上的每个点迟早会带着最优标签进过 OPEN。卷面若没要求，写出算法和题 2 的步骤即可。</p>
       <div class="pager">
         <a href="dp.html">上一章 · 动态规划</a>
-        <a href="mdp.html">下一章 · 马尔可夫决策</a>
+        <a href="mdp.html">下一章 · 马尔可夫</a>
       </div>
-      <p class="foot">对照讲义 2 的 print 版：确定性系统与最短路互化在页脚 11–18，正向递推在页脚 21，关键路径在页脚 23–27，Viterbi 在页脚 33–37，label correcting 在页脚 48–50，证明在页脚 57–59，FIFO、LIFO、Dijkstra、SLF 在页脚 62–66，初始化在页脚 68–69，A* 在页脚 70。</p>
     </article>
   </div>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>

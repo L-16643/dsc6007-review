@@ -30,103 +30,78 @@
   <div class="sheet">
     <aside class="toc">
       <p>本章</p>
-      <a href="#setup">系统在记什么</a>
-      <a href="#tail">为什么从尾巴算</a>
-      <a href="#algo">倒推算法</a>
-      <a href="#expect">期望写在哪里</a>
-      <a href="#finite">有限状态</a>
-      <a href="#worked">完整手算</a>
-      <a href="#augment">状态不够时</a>
-      <a href="#try">自己算一遍</a>
+      <a href="#what">这是什么</a>
+      <a href="#why">用来做什么</a>
+      <a href="#formula">公式在说什么</a>
+      <a href="#ex">题 1 怎么做</a>
+      <a href="#proof">证明在干什么</a>
     </aside>
     <article>
-      <p class="kicker">第 01 章 · 讲义 1，页脚 44–49</p>
+      <p class="kicker">第 01 章 · 练习册题 1 · 讲义 1 页脚 47–49</p>
       <h1>动态规划</h1>
-      <p class="meta">要会做的事：从终端代价开始，对每个状态把每个可行控制写一行，再取最小。随机扰动先对 \(w\) 求期望，再对 \(u\) 取 min。</p>
 
-      <h2 id="setup">系统在记什么</h2>
-      <p>每一期 \(k=0,1,\ldots,N-1\) 看到状态 \(x_k\)，选控制 \(u_k\)，然后来一个扰动 \(w_k\)。下一状态由这三样一起决定：</p>
+      <h2 id="what">这是什么</h2>
+      <p>你要连着做很多次决定。每一次看到现在的状态 \(x\)，选一个控制 \(u\)，然后世界随机晃一下 \(w\)，状态变成下一步。总代价是每一期代价加起来的期望。动态规划就是：不要一次把整串决定猜完，从最后一期开始，把「从这里到结束，最少还要花多少」先算出来，再往前倒一天。</p>
+
+      <h2 id="why">用来做什么</h2>
+      <p>题目给你系统怎么动、每一期花多少、状态和控制允许哪些值，让你求最优策略：每个时间、每个状态该选哪个 \(u\)，以及从起点出发的最小期望代价。</p>
+      <p>开环是一开始就把整串 \(u\) 写死。闭环是看到当天的 \(x\) 再选。有随机 \(w\) 时用闭环，因为后面的状态现在还不知道。一组「看到 \(x\) 就选 \(u\)」的规则叫策略。可行策略的意思很朴素：选出来的 \(u\) 必须在当天允许的集合里。</p>
+
+      <h2 id="formula">公式在说什么</h2>
+      <p>系统、代价、倒推，就这三行。</p>
       <div class="formula">\[x_{k+1}=f_k(x_k,u_k,w_k)\]</div>
-      <p>\(w_k\) 彼此独立，它的分布可以依赖当前的 \(x_k\) 和 \(u_k\)。总代价是终端代价加上每一期代价的期望：</p>
+      <p>人话：下一步的状态，由今天的状态、今天的决定、今天的随机扰动一起决定。各期的 \(w\) 互相独立，但它的分布可以看今天的 \(x\) 和 \(u\)。</p>
       <div class="formula">\[\mathbb{E}\!\left[g_N(x_N)+\sum_{k=0}^{N-1} g_k(x_k,u_k,w_k)\right]\]</div>
-      <p>开环是在 \(k=0\) 就把整串 \((u_0,\ldots,u_{N-1})\) 定死。有随机性时，后面的 \(x_k\) 还没看到，这样通常更差。闭环是准备一组规则 \(\mu_k\)，让 \(u_k=\mu_k(x_k)\)。一组规则 \(\pi=\{\mu_0,\ldots,\mu_{N-1}\}\) 叫策略。每个状态上的控制都落在允许集合里，即 \(\mu_k(x_k)\in U_k(x_k)\)，才叫可行策略。\(J^\star(x_0)\) 是从 \(x_0\) 出发、在所有可行策略里能达到的最小期望代价。没有随机性时，开环和闭环的最优代价相同；有随机性时，闭环能用后来看到的状态改决定，这门课主要做闭环。</p>
+      <p>人话：最后还有一笔终端代价，中间每一期再加一笔。因为有随机，比的是期望，不是某一次运气特别好的结果。</p>
+      <div class="formula">\[J_N(x_N)=g_N(x_N)\]
+      \[J_k(x)=\min_{u}\ \mathbb{E}\big[g_k(x,u,w)+J_{k+1}(f_k(x,u,w))\big]\]</div>
+      <p>人话：最后一期没有决定可做，代价就是终端代价。更早的每一期，你先选定 \(u\)，再对这个 \(u\) 可能遇到的各种 \(w\) 求平均，平均的是「这一期的花费 + 下一状态已经算好的剩余代价」。然后在这些 \(u\) 里挑平均最小的那个。\(J_k(x)\) 叫 cost-to-go：时刻 \(k\)、人在 \(x\)，后面按最优走，期望还要花多少。</p>
+      <p>min 写在期望外面。你选 \(u\) 的时候通常还没看到 \(w\)，所以不能对每个 \(w\) 各挑一个不同的 \(u\)。先承诺 \(u\)，再对 \(w\) 平均。</p>
 
-      <h2 id="tail">为什么从尾巴算</h2>
-      <p>最优策略有一个局部性质：不管你怎么走到 \(x_k\)，从 \(x_k\) 往后的那段也必须是最优的。不然把尾巴换成更好的策略，总代价会下降，原来的整段就不是最优。</p>
-      <p>所以不用在第 0 期枚举未来所有控制。先把「只剩一期」的问题算完，得到每个状态下的尾部代价；再多往前一期，今天只选择：这一期的代价，加上「下一状态的尾部最优代价」。</p>
+      <h2 id="ex">题 1 怎么做</h2>
+      <div class="work">
+        <h3>先把题读成三句话</h3>
+        <p>状态从 0 到 5，都是整数。\(k=0,1,2,3\) 各选一次控制，起点 \(x_0=5\)。运动是 \(x_{k+1}=x_k+u_k+w_k\)。代价只有四笔 \(x_k^2+u_k^2\)，没有第 4 期的终端代价，所以 \(J_4(x)=0\)。</p>
+        <p>控制必须让 \(x+u\) 仍落在 0 到 5。记 \(s=x+u\)，这是你「瞄准」的位置。瞄准 0 或 5 时，扰动关掉，\(w=0\)。瞄准 1、2、3、4 时，一半概率 \(w=-1\)，一半概率 \(w=+1\)。</p>
+        <p>所以每个状态、每个时期，你要比较的数是：</p>
+        <div class="formula">\[x^2+u^2+\mathbb{E}[J_{k+1}(s+w)]\]</div>
+      </div>
+      <p><b>最后一期 \(k=3\)。</b> 后面 \(J_4=0\)，式子只剩 \(x^2+u^2\)。\(u=0\) 永远合法，而且 \(u^2\) 最小就是 0。所以每个状态都选 \(u=0\)，\(J_3(x)=x^2\)。六个状态的剩余代价是 0、1、4、9、16、25。</p>
+      <p>用 \(x=5\) 看一眼为什么不能乱选：\(u=0\) 得到 25。\(u=-1\) 时 \(s=4\)，扰动把你送到 3 或 5，但 \(J_4\) 都是 0，总代价是 \(25+1=26\)，比 25 差。其他更远的 \(u\) 更差。</p>
+      <p><b>再往前，用同一个模板。</b> 以 \(k=2\)、\(x=5\) 为例。\(x^2=25\)，\(J_3\) 已经知道。</p>
+      <ul class="clean">
+        <li>\(u=-3\)，瞄准 2。下一步一半到 1、一半到 3，剩余代价 \(\tfrac12(1+9)=5\)。总代价 \(25+9+5=39\)。</li>
+        <li>\(u=-2\)，瞄准 3。一半到 2、一半到 4，剩余 \(\tfrac12(4+16)=10\)。总代价 \(25+4+10=39\)。</li>
+        <li>\(u=-1\) 得到 43，\(u=0\) 得到 50，\(u=-4\) 得到 43，\(u=-5\) 得到 50。</li>
+      </ul>
+      <p>最小是 39，\(u=-3\) 和 \(u=-2\) 打平，两个都最优。其他格子用同一张算术表填完，结果是：</p>
+      <table>
+        <thead><tr><th></th><th>\(x=0\)</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead>
+        <tbody>
+          <tr><td>\(J_3\)</td><td>0</td><td>1</td><td>4</td><td>9</td><td>16</td><td>25</td></tr>
+          <tr><td>\(u_3^\star\)</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+          <tr><td>\(J_2\)</td><td>0</td><td>2</td><td>7</td><td>15</td><td>25</td><td>39</td></tr>
+          <tr><td>\(u_2^\star\)</td><td>0</td><td>\(-1\)</td><td>\(-1\)</td><td>\(-2\) 或 \(-1\)</td><td>\(-2\)</td><td>\(-3\) 或 \(-2\)</td></tr>
+          <tr><td>\(J_1\)</td><td>0</td><td>2</td><td>8</td><td>16.5</td><td>28.5</td><td>42.5</td></tr>
+          <tr><td>\(u_1^\star\)</td><td>0</td><td>\(-1\)</td><td>\(-2\)</td><td>\(-2\)</td><td>\(-3\) 或 \(-2\)</td><td>\(-3\)</td></tr>
+          <tr><td>\(J_0\)</td><td>0</td><td>2</td><td>8</td><td>17</td><td>29</td><td>43.25</td></tr>
+          <tr><td>\(u_0^\star\)</td><td>0</td><td>\(-1\)</td><td>\(-2\)</td><td>\(-2\)</td><td>\(-3\)</td><td>\(-3\)</td></tr>
+        </tbody>
+      </table>
+      <p>题目问的起点是 \(x_0=5\)。把 \(k=0\)、\(x=5\) 的六个 \(u\) 也写出来核对：瞄准 2 的 \(u=-3\) 得到 \(25+9+\tfrac12(2+16.5)=43.25\)，是最小。所以最优代价是 43.25，第一步选 \(u=-3\)。策略不是一条固定路线，因为 \(w\) 会把你送去别的格子；每个格子用上表里的 \(u^\star\)。</p>
+      <p>卷面上每个状态占一小块：先列合法的 \(u\)，每行写 \(x^2+u^2+\) 下一状态 \(J\) 的平均，再框出最小的那一行。</p>
+
+      <h2 id="proof">证明在干什么</h2>
+      <p>讲义页脚 47–49 要说明：倒推得到的 \(J_k\) 真的是最优剩余代价，而且每一步取到 min 的那些 \(u\) 拼起来就是最优策略。</p>
+      <p>用归纳，从尾巴往前。最后一期两边都是终端代价 \(g_N\)，成立。假设明天的 \(J_{k+1}\) 已经是明天的最优剩余代价。今天不管你以前怎么走来的，从今天这个 \(x\) 往后，尾巴必须最优，否则把尾巴换掉，总代价会下降。这叫最优性原理。于是今天只剩一个选择：挑一个 \(u\)，加上「这一期花费 + 明天最优剩余」的期望，再取最小。这正好是倒推公式。所以今天的 \(J_k\) 也是最优的。每期都选一个达到这个最小的 \(u\)，整段策略就最优，起点的最优代价就是 \(J_0(x_0)\)。</p>
       <div class="paper">
         <b>卷面英文</b>
-        <p>By the principle of optimality, an optimal policy has an optimal tail. The cost-to-go \(J_k(x_k)\) is the minimum, over feasible controls, of the expected stage cost plus the optimal cost-to-go of the next state.</p>
+        <p>By induction backward in time. At time \(N\), \(J_N=g_N\). If \(J_{k+1}\) is optimal, the principle of optimality says an optimal policy has an optimal tail, so today’s best control minimizes the expected stage cost plus \(J_{k+1}\). Thus \(J_k\) is optimal. Any control attaining the minimum at every state forms an optimal policy, and \(J^\star(x_0)=J_0(x_0)\).</p>
       </div>
-
-      <h2 id="algo">倒推算法</h2>
-      <p>从 \(k=N\) 往 \(k=0\) 算。最后一期没有控制，代价就是终端代价。更早的每一期，对当前状态的每个可行控制取期望，再取最小：</p>
-      <div class="formula">
-        \[J_N(x_N)=g_N(x_N)\]
-        \[J_k(x_k)=\min_{u_k\in U_k(x_k)}\mathbb{E}_{w_k}\!\left[g_k(x_k,u_k,w_k)+J_{k+1}(f_k(x_k,u_k,w_k))\right]\]
-      </div>
-      <p>\(J_k(x_k)\) 叫 \(k\) 时刻、状态 \(x_k\) 的 cost-to-go。若 \(u_k^\star=\mu_k^\star(x_k)\) 对每个 \(x_k\) 都达到这个最小，则 \(\pi^\star=\{\mu_0^\star,\ldots,\mu_{N-1}^\star\}\) 最优，而且 \(J^\star(x_0)=J_0(x_0)\)。</p>
-      <p>证明的骨架是归纳。\(k=N\) 时两边都是 \(g_N\)。假设 \(k+1\) 之后 \(J^\star_{k+1}=J_{k+1}\)。最优性原理把「先选 \(\mu_k\)、再选后面整段策略」拆成「先选 \(u_k\)，后面用已经算好的最优尾巴」。拆开之后正好是上面的递推，所以 \(J^\star_k=J_k\)。讲义把这段写在页脚 47–49。</p>
-
-      <h2 id="expect">期望写在哪里</h2>
-      <p>min 在期望外面。你先选定 \(u\)，再对这个 \(u\) 可能遇到的 \(w\) 平均；不能先对每个 \(w\) 选一个不同的 \(u\)，因为选 \(u\) 的时候通常还没看到 \(w\)。</p>
-      <div class="work">
-        <h3>一期、两个扰动</h3>
-        <p>设 \(N=1\)，\(x_0=1\)，\(u\in\{0,1\}\)。\(w\) 以 \(1/2\) 取 0、以 \(1/2\) 取 1。\(x_1=x_0+u-w\)，\(g=u^2+w\)，\(J_1(x_1)=x_1\)。</p>
-        <p>\(u=0\)：\(w=0\) 时代价 \(0+1=1\)；\(w=1\) 时代价 \(1+0=1\)。期望是 \(1\)。</p>
-        <p>\(u=1\)：\(w=0\) 时代价 \(1+2=3\)；\(w=1\) 时代价 \(2+1=3\)。期望是 \(3\)。</p>
-        <p>所以 \(J_0(1)=\min\{1,3\}=1\)，最优控制是 \(u=0\)。卷面上应看见两个 \(w\) 各写一行，再写 \(\tfrac12+\tfrac12\)，最后才写 min。</p>
-      </div>
-
-      <h2 id="finite">有限状态</h2>
-      <p>若转移只依赖当前状态和控制，阶段代价 \(g(i,u)\) 也不依赖 \(w\)，递推可以写成对下一状态求和：</p>
-      <div class="formula">\[J_k(i)=\min_{u\in U(i)}\left[g(i,u)+\sum_j p_{ij}(u)\,J_{k+1}(j)\right]\]</div>
-      <p>这里 \(p_{ij}(u)=P(x_{k+1}=j\mid x_k=i,u_k=u)\)。计算顺序不变：仍然从最后一期往前，每个状态比较它自己的那些 \(u\)。</p>
-
-      <h2 id="worked">完整手算</h2>
-      <div class="work">
-        <h3>确定性两期</h3>
-        <p>\(N=2\)，状态 \(\{0,1,2\}\)，控制 \(\{0,1\}\)，\(x'=\min(2,x+u)\)，阶段代价 \(g=2x+u\)，终端 \(J_2(x)=x\)。所以 \(J_2(0)=0\)，\(J_2(1)=1\)，\(J_2(2)=2\)。</p>
-        <p>\(k=1,x=0\)：\(u=0\) 得到 \(0+J_2(0)=0\)；\(u=1\) 得到 \(1+J_2(1)=2\)。故 \(J_1(0)=0\)，\(u^\star=0\)。</p>
-        <p>\(k=1,x=1\)：\(u=0\) 得到 \(2+1=3\)；\(u=1\) 得到 \(3+2=5\)。故 \(J_1(1)=3\)，\(u^\star=0\)。</p>
-        <p>\(k=1,x=2\)：\(u=0\) 得到 \(4+2=6\)；\(u=1\) 得到 \(5+2=7\)。故 \(J_1(2)=6\)，\(u^\star=0\)。</p>
-        <p>\(k=0,x_0=1\)：\(u=0\) 得到 \(2+J_1(1)=5\)；\(u=1\) 得到 \(3+J_1(2)=9\)。故 \(J_0(1)=5\)，\(u_0^\star=0\)。</p>
-      </div>
-      <p>写答案时每个状态占一小块：先列可行 \(u\)，每行是「阶段代价 + 下一状态的 \(J\)」，再框出最小值和对应的 \(u\)。不要把题目原文抄上去。</p>
-
-      <h2 id="augment">状态不够时，把记忆写进状态</h2>
-      <p>递推要求下一状态只通过 \(x_k,u_k,w_k\) 决定，并且各期的 \(w_k\) 独立。现实里这两条常被打破。修法都叫 state augmentation：把缺的记忆收进一个新的状态，让新系统重新满足原来的假设。讲义页脚 67–71。</p>
-      <p><b>时间滞后。</b> 若 \(x_{k+1}\) 还依赖 \(x_{k-1}\) 和 \(u_{k-1}\)，单独的 \(x_k\) 不够。令新状态带上「上一期的状态」和「上一期的控制」：</p>
-      <div class="formula">\[\tilde x_k=\begin{pmatrix}x_k\\ y_k\\ s_k\end{pmatrix},\qquad
-      \tilde x_{k+1}=\begin{pmatrix}f_k(x_k,y_k,u_k,s_k,w_k)\\ x_k\\ u_k\end{pmatrix}\]</div>
-      <p>\(y_{k+1}\) 记下现在的 \(x_k\)，\(s_{k+1}\) 记下现在的 \(u_k\)。下一步要用的滞后量就在新状态里。滞后超过一期，就再多记几期。</p>
-      <p><b>扰动相关。</b> 若 \(w_k=\lambda w_{k-1}+\xi_k\)，而 \(\xi_k\) 独立，就把上一期扰动收进状态。令 \(y_k=w_{k-1}\)，则这一期的扰动是 \(\lambda y_k+\xi_k\)，并且 \(y_{k+1}=\lambda y_k+\xi_k\)。对新系统而言，随机性只来自独立的 \(\xi_k\)。更一般的线性相关是 \(y_{k+1}=A_k y_k+\xi_k\)、\(w_k=C_k y_{k+1}\)，同样把 \(y\) 并进状态。</p>
-      <p><b>预报。</b> 做决定时若已经知道这一期扰动来自哪一个分布 \(Q_i\)，这个指标 \(i\) 就是额外信息。下一期的预报 \(\xi_k\) 以概率 \(p_i\) 取 \(i\in\{1,\ldots,m\}\)，存进 \(y_{k+1}\)。到了下一期，\(w_{k+1}\) 按 \(Q_{y_{k+1}}\) 抽。增广后的扰动是一对 \((w_k,\xi_k)\)，状态是 \((x_k,y_k)\)。</p>
-      <p>三种情形的计算都不变：对新状态跑原来的倒推。代价是状态变大，表格更贵。这就是讲义结尾说的，动态规划把一串决策拆成一系列优化，但计算很重。</p>
-
-      <h2 id="try">自己算一遍</h2>
-      <p>同一类系统，代价改了。\(N=2\)，\(x\in\{0,1,2\}\)，\(u\in\{0,1\}\)，\(x'=\min(2,x+u)\)，\(g=x+3u\)，\(J_2(x)=x^2\)。因此 \(J_2(0)=0\)，\(J_2(1)=1\)，\(J_2(2)=4\)。求 \(k=1\) 三个状态，以及 \(x_0=1\) 时的 \(J_0\)。</p>
-      <form id="dp-form">
-        <div class="grid-2">
-          <label class="field">\(J_1(0)\)<input name="j10" inputmode="decimal" required></label>
-          <label class="field">\(u_1^\star(0)\)<input name="u10" inputmode="decimal" required></label>
-          <label class="field">\(J_1(1)\)<input name="j11" inputmode="decimal" required></label>
-          <label class="field">\(u_1^\star(1)\)<input name="u11" inputmode="decimal" required></label>
-          <label class="field">\(J_1(2)\)<input name="j12" inputmode="decimal" required></label>
-          <label class="field">\(u_1^\star(2)\)<input name="u12" inputmode="decimal" required></label>
-          <label class="field">\(J_0(1)\)<input name="j0" inputmode="decimal" required></label>
-          <label class="field">\(u_0^\star(1)\)<input name="u0" inputmode="decimal" required></label>
-        </div>
-        <div class="row">
-          <button type="submit">核对</button>
-          <span id="dp-feedback" class="feedback"></span>
-        </div>
-      </form>
       <div class="pager">
         <a href="index.html">返回目录</a>
         <a href="spp.html">下一章 · 最短路</a>
       </div>
-      <p class="foot">对照讲义 1 的 print 版：系统与代价在页脚 4–5，开环与闭环在页脚 24–26，最优性原理在页脚 29，算法在页脚 46，证明在页脚 47–49，有限状态在页脚 63–64，状态增广在页脚 67–71。</p>
     </article>
   </div>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>

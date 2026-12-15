@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>价值迭代与策略迭代 · DSC6007</title>
+  <title>压缩和策略改进 · DSC6007</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,460;8..60,560&display=swap" rel="stylesheet">
@@ -30,81 +30,50 @@
   <div class="sheet">
     <aside class="toc">
       <p>本章</p>
-      <a href="#vi">价值迭代</a>
-      <a href="#contr">收缩</a>
-      <a href="#bound">误差界</a>
-      <a href="#stop">何时停下</a>
-      <a href="#elim">丢掉必败的动作</a>
-      <a href="#gs">Gauss–Seidel</a>
-      <a href="#pi">策略迭代</a>
-      <a href="#mpi">改过的策略迭代</a>
-      <a href="#lp">写成线性规划</a>
+      <a href="#what">这是什么</a>
+      <a href="#why">用来做什么</a>
+      <a href="#formula">公式在说什么</a>
+      <a href="#ex">看一个数</a>
+      <a href="#proof">两段证明</a>
     </aside>
     <article>
-      <p class="kicker">第 04 章 · 讲义 4</p>
-      <h1>价值迭代与策略迭代</h1>
-      <p class="meta">要会做的事：说明 \(T\) 是压缩映射，用残差写出 \(v^\star\) 的上下界，并区分价值迭代、策略迭代和二者之间的 modified policy iteration。线性规划是同一句「\(v^\star\) 是最小的上界」。</p>
+      <p class="kicker">第 04 章 · 讲义 4 页脚 10–13 和 37</p>
+      <h1>压缩和策略改进</h1>
 
-      <h2 id="vi">价值迭代</h2>
-      <p>价值迭代就是反复做 Bellman 最优算子：任取 \(v_0\)，令 \(v_k=Tv_{k-1}\)。上一章已经说 \(v_k\to v^\star\)。它和有限期动态规划是同一件事，只是没有事先规定的最后一期，所以要另外决定何时停。</p>
-      <div class="work">
-        <h3>两个状态，做三步</h3>
-        <p>\(\gamma=\tfrac12\)。状态 1 有两个动作：走，奖励 2 并一定去状态 2；留，奖励 0 并一定留在 1。状态 2 只有一个动作：奖励 0，一定回状态 1。</p>
-        <p>从 \(v=(0,0)\) 开始。第一步：状态 1 取 \(\max(2,0)=2\)，状态 2 是 0。第二步：状态 1 仍是 \(\max(2+\tfrac12\cdot 0,\ \tfrac12\cdot 2)=2\)，状态 2 变成 \(\tfrac12\cdot 2=1\)。第三步：状态 1 是 \(\max(2+\tfrac12\cdot 1,\ \tfrac12\cdot 2)=2.5\)，状态 2 是 \(\tfrac12\cdot 2=1\)。最优值是 \(v^\star(1)=\tfrac83\)、\(v^\star(2)=\tfrac43\)，迭代还在往那儿靠。每一步状态 1 都选「走」。</p>
-      </div>
+      <h2 id="what">这是什么</h2>
+      <p>价值迭代就是反复做上一章的 \(T\)：拿任意一份草稿，每个状态按草稿选最好的动作，得到新草稿，再做。策略迭代是另一套节奏：先把当前策略的价值精确算出来，再改成对这份价值贪心的新策略。</p>
 
-      <h2 id="contr">收缩</h2>
-      <p>对任意两个向量，做一次 \(T\) 之后，无穷范数的距离最多变成原来的 \(\gamma\) 倍：</p>
+      <h2 id="why">用来做什么</h2>
+      <p>无限期没有「最后一天」，倒推不知道从哪天开始。这两套算法都从任意起点出发，最后走到最优价值。练习册要你能证明：\(T\) 会把两份草稿的差距至少打一个 \(\gamma\) 的折扣，以及贪心改进不会让价值变差。</p>
+
+      <h2 id="formula">公式在说什么</h2>
       <div class="formula">\[\|Tv-Tv'\|_\infty\le\gamma\,\|v-v'\|_\infty\]</div>
-      <p>所以 \(T\) 是压缩映射。连做 \(k\) 次，\(\|T^k v-v^\star\|_\infty\le\gamma^k\|v-v^\star\|_\infty\)。\(\gamma\) 越接近 1，这一刀切得越少，同样的精度要更多轮。固定策略的 \(T_\pi\) 也是压缩，压缩系数仍是 \(\gamma\)。</p>
+      <p>人话：两份草稿里，差得最大的那个状态，差了 \(D\)。做一次 \(T\) 之后，任何状态的新差都不超过 \(\gamma D\)。差距被缩小，所以叫压缩。多做 \(k\) 次，差距最多是原来的 \(\gamma^k\)。\(\gamma\) 越接近 1，缩得越慢。</p>
+      <div class="formula">\[v_k=Tv_{k-1}\]</div>
+      <p>人话：这就是价值迭代。因为压缩，不管 \(v_0\) 从哪开始，\(v_k\) 都走向同一个点。这个点只能是 \(v^\star\)，因为 \(v^\star=Tv^\star\)，而压缩映射的不动点只有一个。固定策略的 \(T_\pi\) 同样是压缩，所以一个策略的价值也是唯一的。</p>
+      <p>策略改进：算出 \(v_\pi\) 之后，每个状态改选让括号最大的动作，得到 \(\hat\pi\)。要证 \(v_{\hat\pi}\ge v_\pi\)。</p>
 
-      <h2 id="bound">误差界</h2>
-      <p>压缩给出 \(\|v^\star-Tv\|_\infty\le\frac{\gamma}{1-\gamma}\|Tv-v\|_\infty\)。因此知道相邻两轮差多少，就知道离 \(v^\star\) 还有多远。更细的单调误差界用残差的最小值和最大值，而不是它们的绝对值最大。令</p>
-      <div class="formula">\[\underline{c}_k=\frac{\gamma}{1-\gamma}\min_s\big[(T^k v)(s)-(T^{k-1}v)(s)\big]\]
-      \[\overline{c}_k=\frac{\gamma}{1-\gamma}\max_s\big[(T^k v)(s)-(T^{k-1}v)(s)\big]\]</div>
-      <p>则上下界一边收紧一边仍夹住最优值：</p>
-      <div class="formula">\[T^k v+\underline{c}_k\le T^{k+1}v+\underline{c}_{k+1}\le v^\star\le T^{k+1}v+\overline{c}_{k+1}\le T^k v+\overline{c}_k\]</div>
-      <p>这里的加法是每个分量都加同一个数。讲义页脚 16–17。证明用到上一章的单调性和常数平移，页脚 18–21，practice 里若被问到，先写这两条引理再套。</p>
-
-      <h2 id="stop">何时停下</h2>
-      <p>停在某个 \(v\)，并取策略 \(\pi\) 使 \(Tv=T_\pi v\)，也就是对这个 \(v\) 贪心。这个策略的价值离最优有多远：</p>
-      <div class="formula">\[\|v^\star-v_\pi\|_\infty\le\frac{\gamma}{1-\gamma}\left(\max_s[(Tv)(s)-v(s)]-\min_s[(Tv)(s)-v(s)]\right)\]</div>
-      <p>把右边压到 \(\varepsilon\) 以下再停。动作有限时策略只有有限个，\(\varepsilon\) 足够小就保证 \(v_\pi=v^\star\)。注意界里是残差的最大值减最小值，不是单独一个 \(\|Tv-v\|_\infty\)。</p>
-
-      <h2 id="elim">丢掉必败的动作</h2>
-      <p>若已经有上下界 \(\underline{v}\le v^\star\le\overline{v}\)，动作 \(a\) 在状态 \(s\) 可以删掉，只要连最乐观的下一状态价值都超不过下界：</p>
-      <div class="formula">\[\underline{v}(s)\;\gt\; r_{sa}+\gamma\sum_{s'}p_{sas'}\,\overline{v}(s')\]</div>
-      <p>因为 \(v^\star(s)\ge\underline{v}(s)\)，而右边又大于等于用真的 \(v^\star\) 算出来的动作价值。这个动作不可能出现在任何最优策略里。迭代早期界很松，能删的少；界变紧之后，每个状态要比较的动作会变少。</p>
-
-      <h2 id="gs">Gauss–Seidel</h2>
-      <p>普通价值迭代更新状态 2 时，仍然用上一轮的 \(v(s_1)\)。Gauss–Seidel 在状态 1 刚刚写好新值之后，算状态 2 就用这个新值。算法是：扫过每个 \(s\)，立刻把 \(v(s)\) 换成 \((Tv)(s)\)，用的是向量里此刻已经放进去的数；然后重复，直到稳定。它仍然收敛，而且通常更快。课程说明了收敛和更快，没有给证明。</p>
-
-      <h2 id="pi">策略迭代</h2>
-      <p>策略迭代交替做两件事，而不是直接追 \(v^\star\)。</p>
-      <ol class="steps">
-        <li>从任意平稳策略 \(\pi_0\) 开始。</li>
-        <li>策略评估：解 \(v_{\pi_k}=T_{\pi_k}v_{\pi_k}\)。这是线性方程 \(v=(I-\gamma P_\pi)^{-1}r_\pi\)。</li>
-        <li>策略改进：令 \(\pi_{k+1}\) 对 \(v_{\pi_k}\) 贪心，即 \(T_{\pi_{k+1}}v_{\pi_k}=Tv_{\pi_k}\)。</li>
-      </ol>
-      <p>改进性质：若 \(T_{\hat\pi}v_\pi=Tv_\pi\)，则 \(v_{\hat\pi}\ge v_\pi\)。两者相等当且仅当 \(\pi\) 已经最优。所以只要改进真的换了动作，价值就严格变好；策略有限，不能无限变好，最后停在最优。</p>
-      <p>用上面的两个状态看一轮。若一开始在状态 1 选择「留」，则 \(v=(0,0)\)。对这个价值贪心会改成「走」，因为 \(2\gt 0\)。再评估「走」的策略，就得到 \(v(1)=\tfrac83\)、\(v(2)=\tfrac43\)，已经最优。价值迭代要许多小步，策略迭代这一轮把评估做满了。</p>
-
-      <h2 id="mpi">改过的策略迭代</h2>
-      <p>策略迭代贵在每次都精确解 \(v_\pi\)。Modified policy iteration 不把评估做完：贪心得到 \(\pi_k\) 之后，只做 \(m_k\) 次 \(T_{\pi_k}\)，</p>
-      <div class="formula">\[v_{k+1}=T_{\pi_k}^{m_k} v_k,\qquad T_{\pi_k}v_k=Tv_k\]</div>
-      <p>每个 \(m_k\) 都是 1 时，这就是价值迭代。每个 \(m_k\) 都是无穷时，这就是策略迭代。中间的次数也收敛到 \(v^\star\)，而且 \(k\) 足够大以后 \(\pi_k\) 最优。讲义页脚 41–42。</p>
-
-      <h2 id="lp">写成线性规划</h2>
-      <p>线性规划是线性目标加线性约束。由单调性，任何一个满足 \(v\ge Tv\) 的向量都在 \(v^\star\) 上面，而且 \(v\ge Tv\ge T^2v\ge\cdots\ge v^\star\)。所以 \(v^\star\) 是这些上界里最小的那个。最小化每个分量之和：</p>
-      <div class="formula">\[\min_v\sum_{s\in S} v_s\qquad\text{s.t.}\qquad v\ge Tv\]</div>
-      <p>\(v\ge Tv\) 里有一个 max，不是线性的。把它拆开：对每个状态、每个动作各写一条不等式，max 就被换成一组线性约束，</p>
-      <div class="formula">\[v_s\ge r_{sa}+\gamma\sum_{s'}p_{sas'}v_{s'}\qquad\forall s\in S,\ \forall a\in A\]</div>
-      <p>解出来的 \(v\) 是 \(v^\star\)。哪个约束取等，哪个动作就在最优策略里。课程也提到单纯形、内点法，以及用求解器写这个模型；考试要会的是上面这一组约束从 \(v\ge Tv\) 怎么来。</p>
-      <div class="pager">
-        <a href="mdp.html">上一章 · 马尔可夫决策</a>
-        <a href="mctd.html">下一章 · 蒙特卡洛与 TD</a>
+      <h2 id="ex">看一个数</h2>
+      <div class="work">
+        <h3>压缩在数字上长什么样</h3>
+        <p>沿用上一章那个没有选择的系统，\(\gamma=\tfrac12\)，\((Tv)(1)=\tfrac12 v(2)\)，\((Tv)(2)=\tfrac12 v(2)\)。\(v=(0,0)\)，\(v'=(0,4)\)，无穷范数的差距是 4。\(Tv=(0,0)\)，\(Tv'=(2,2)\)，新差距是 2，正好是 \(4\times\tfrac12\)。</p>
       </div>
-      <p class="foot">对照讲义 4 的 print 版：价值迭代在页脚 9，收缩在页脚 10，误差界在页脚 16–21，停止准则在页脚 23–25，动作删除在页脚 27–28，Gauss–Seidel 在页脚 30–31，策略迭代与改进性质在页脚 35–37，modified policy iteration 在页脚 40–44，线性规划在页脚 46–52。</p>
+
+      <h2 id="proof">两段证明</h2>
+      <p><b>压缩，页脚 10–13。</b> 看一个状态 \(s\)。设 \(a\) 是对草稿 \(v\) 来说最好的动作。这个动作对 \(v'\) 不一定最好，所以 \(Tv'(s)\) 至少不比「硬用动作 \(a\)」差。于是</p>
+      <div class="formula">\[(Tv)(s)-(Tv')(s)\le \gamma\sum_{s'}p_{sas'}\big(v(s')-v'(s')\big)\le\gamma\|v-v'\|_\infty\]</div>
+      <p>人话：奖励抵消了，剩下的是下一状态之差的加权平均，每个差都不超过最大差，所以不超过 \(\gamma\) 乘最大差。把 \(v\) 和 \(v'\) 对调，另一个方向也成立。因此绝对值意义下的最大差缩小到至多 \(\gamma\) 倍。页脚 12–13 接着说：这样一直做下去会收到唯一的不动点，固定策略也同样。</p>
+      <p><b>策略改进，页脚 37。</b> 旧价值满足 \(v_\pi=T_\pi v_\pi\)。新策略是贪心的，所以对这份旧价值，新策略一步就不比旧策略差：\(T_\pi v_\pi\le T v_\pi=T_{\hat\pi}v_\pi\)。也就是 \(v_\pi\le T_{\hat\pi}v_\pi\)。上一章的单调性说，从此再套 \(T_{\hat\pi}\) 只会越来越大：\(v_\pi\le T_{\hat\pi}v_\pi\le T_{\hat\pi}^2 v_\pi\le\cdots\)。做无穷次的极限就是新策略自己的价值 \(v_{\hat\pi}\)。所以 \(v_{\hat\pi}\ge v_\pi\)。全程都相等，只有在旧策略已经最优的时候。</p>
+      <div class="paper">
+        <b>卷面英文</b>
+        <p>Contraction: the action that attains \(Tv(s)\) may be suboptimal for \(v'\), so \(Tv(s)-Tv'(s)\) is at most \(\gamma\) times a convex combination of \(v-v'\), hence at most \(\gamma\|v-v'\|_\infty\). The symmetric argument gives the other side.</p>
+        <p>Policy improvement: \(v_\pi=T_\pi v_\pi\le Tv_\pi=T_{\hat\pi}v_\pi\). Monotonicity gives \(v_\pi\le T_{\hat\pi}^k v_\pi\) for every \(k\). The limit is \(v_{\hat\pi}\).</p>
+      </div>
+      <p>页脚 18–21、24、43–44 是 optional：误差的上下界、停下来的策略离最优有多远，以及「评估只做几步」的 modified policy iteration 也会收敛。名字知道就行，证明不在 useful 那一列。</p>
+      <div class="pager">
+        <a href="mdp.html">上一章 · 马尔可夫</a>
+        <a href="mctd.html">下一章 · 蒙特卡洛</a>
+      </div>
     </article>
   </div>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>蒙特卡洛与时序差分 · DSC6007</title>
+  <title>蒙特卡洛 · DSC6007</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,460;8..60,560&display=swap" rel="stylesheet">
@@ -30,75 +30,66 @@
   <div class="sheet">
     <aside class="toc">
       <p>本章</p>
-      <a href="#mc">从整条回报平均</a>
-      <a href="#visit">第一次和每一次</a>
-      <a href="#inc">增量平均</a>
-      <a href="#td">TD(0)</a>
-      <a href="#compare">两边各靠什么</a>
-      <a href="#batch">同一批数据</a>
+      <a href="#what">这是什么</a>
+      <a href="#why">用来做什么</a>
+      <a href="#formula">公式在说什么</a>
+      <a href="#ex">题 3 怎么做</a>
     </aside>
     <article>
-      <p class="kicker">第 05 章 · 讲义 5</p>
-      <h1>蒙特卡洛与时序差分</h1>
-      <p class="meta">这一章只评估一个固定策略，不改进它。要会做的事：区分 first-visit 和 every-visit，写出增量更新，并说明同一批轨迹上 MC 拟合的是看到的回报、TD 拟合的是经验转移。</p>
+      <p class="kicker">第 05 章 · 练习册题 3</p>
+      <h1>蒙特卡洛</h1>
 
-      <h2 id="mc">从整条回报平均</h2>
-      <p>模型未知时，\(v_\pi(s)=\mathbb{E}_\pi[G_t\mid S_t=s]\) 不能由 \(P\) 和 \(r\) 解出来。蒙特卡洛用样本均值代替这个期望：多跑几条一定会结束的回合，把从 \(s\) 出发的回报平均起来。</p>
-      <p>它不需要转移和奖励的模型，也不要求状态真的是马尔可夫的。它不自举：更新只用真实回报，不用别的状态上的估计。代价是必须等回合结束，方差通常大，持续、不结束的任务没法直接用。</p>
+      <h2 id="what">这是什么</h2>
+      <p>策略已经定了，转移和奖励的公式都不知道。你只有几条真的跑出来的回合。蒙特卡洛把「这个状态值多少」估计成：从这里出发，后面实际拿到的总奖励，再取平均。</p>
+      <p>它不需要模型，也必须等回合结束。同一条回合里一个状态可能出现好几次，于是有两种平均法。</p>
 
-      <h2 id="visit">第一次和每一次</h2>
-      <p>一条回合里，同一个状态可能出现多次。两种算法都维护访问次数 \(N(s)\) 和回报总和 \(G(s)\)，估计是 \(V(s)=G(s)/N(s)\)。差别只在「一次回合给 \(N(s)\) 加几」。</p>
+      <h2 id="why">用来做什么</h2>
+      <p>题 3 给两条回合，\(\gamma=1\)，没有折扣。要你算 \(v(A)\) 和 \(v(B)\) 的 first-visit 估计、every-visit 估计，再画一张最像这两条数据的马尔可夫奖励过程。</p>
+
+      <h2 id="formula">公式在说什么</h2>
+      <p>记号 \(A,3\to A\) 的意思是：人在 A，这一步拿到奖励 3，下一步到了 A。从一个时刻往后再加起来，就是这个时刻的回报 \(G\)。</p>
+      <div class="formula">\[V(s)=\frac{1}{N(s)}\sum G\]</div>
+      <p>人话：把认定要算的那些 \(G\) 加起来，除以个数。</p>
       <ul class="clean">
-        <li><b>First-visit。</b> 每条回合只取这个状态第一次出现时的回报 \(G_t\)。\(V(s)\) 是 \(v_\pi(s)\) 的无偏估计。\(N(s)\to\infty\) 时，大数定律给出 \(V(s)\to v_\pi(s)\)。</li>
-        <li><b>Every-visit。</b> 每次出现都加一次，每次都把自己的 \(G_t\) 加进总和。估计有偏，但是一致：\(N(s)\to\infty\) 时仍以概率收敛到 \(v_\pi(s)\)。</li>
+        <li>First-visit：每条回合里，这个状态只取第一次出现时的那个 \(G\)。这样得到的平均，期望上正好等于真的 \(v(s)\)。</li>
+        <li>Every-visit：每次出现都算一次。反复回到这个状态的长回合会被多算几次，所以有偏，但数据无限多之后仍然回到真的 \(v(s)\)。</li>
       </ul>
+
+      <h2 id="ex">题 3 怎么做</h2>
       <div class="work">
-        <h3>同一条回合数两遍</h3>
-        <p>一条回合里，状态 \(s\) 在第一步的剩余回报是 6，在第三步又出现，剩余回报是 2。First-visit 只记下 6。Every-visit 记下 6 和 2，平均是 4。</p>
-        <p>再来一条只访问一次、回报是 0 的回合。First-visit 的平均是 \((6+0)/2=3\)。Every-visit 的平均是 \((6+2+0)/3=\tfrac83\)。长回合、反复回到 \(s\) 的那些回报，在 every-visit 里被多算了几次，所以两个估计可以不同。样本无限增多之后，两者都回到 \(v_\pi(s)\)。</p>
+        <h3>先把每一步的回报写出来</h3>
+        <p>第一条：\(A,3\to A,2\to B,-4\to A,4\to B,-3\to C,0\)。</p>
+        <p>从左往右，每一步的 \(G\) 是它自己和它后面所有奖励之和。</p>
+        <ul class="clean">
+          <li>第一个 A：\(3+2-4+4-3+0=2\)</li>
+          <li>第二个 A：\(2-4+4-3+0=-1\)</li>
+          <li>第一个 B：\(-4+4-3+0=-3\)</li>
+          <li>第三个 A：\(4-3+0=1\)</li>
+          <li>第二个 B：\(-3+0=-3\)</li>
+          <li>C：0</li>
+        </ul>
+        <p>第二条：\(B,-2\to A,3\to B,-3\to C,0\)。</p>
+        <ul class="clean">
+          <li>第一个 B：\(-2+3-3+0=-2\)</li>
+          <li>A：\(3-3+0=0\)</li>
+          <li>第二个 B：\(-3+0=-3\)</li>
+        </ul>
       </div>
-
-      <h2 id="inc">增量平均</h2>
-      <p>不必保存全部历史。序列均值满足 \(\mu_k=\mu_{k-1}+\frac1k(x_k-\mu_{k-1})\)。套到回报上，每见到一次 \(S_t\) 就</p>
-      <div class="formula">\[N(S_t)\leftarrow N(S_t)+1,\qquad V(S_t)\leftarrow V(S_t)+\frac{1}{N(S_t)}\big(G_t-V(S_t)\big)\]</div>
-      <p>步长用常数 \(\alpha\) 代替 \(1/N\) 时，旧回合被逐渐忘掉，适合环境会变的情形。\(\alpha=1/N(s)\) 时，常数步长式子和 every-visit 的样本均值是同一个更新。</p>
-      <p>这也可以看成随机逼近。要解 \(F(x)=\mathbb{E}[f(x,w)]=0\)，每步抽一个 \(w_k\)，令 \(x\leftarrow x+\frac1k f(x,w_k)\)。温和条件下 \(x\) 走到那个根。增量蒙特卡洛就是在用样本把「估计减真实期望」赶向 0。讲义页脚 10–13 是非正式的这一段。</p>
-
-      <h2 id="td">TD(0)</h2>
-      <p>Bellman 方程说 \(v_\pi(s)=\mathbb{E}_\pi[R_{t+1}+\gamma v_\pi(S_{t+1})\mid S_t=s]\)。蒙特卡洛用整段 \(G_t\) 当目标。TD(0) 只走一步，把还没发生的未来换成当前估计：</p>
-      <div class="formula">\[V(S_t)\leftarrow V(S_t)+\alpha\big(R_{t+1}+\gamma V(S_{t+1})-V(S_t)\big)\]</div>
-      <p>\(R_{t+1}+\gamma V(S_{t+1})\) 叫 TD target。括号里的差 \(\delta_t=R_{t+1}+\gamma V(S_{t+1})-V(S_t)\) 叫 TD error。</p>
-      <p>真实回报 \(G_t\) 无偏，方差大，因为它含后面许多步的动作、转移和奖励。若下一状态的价值用的是真的 \(v_\pi\)，则 \(R_{t+1}+\gamma v_\pi(S_{t+1})\) 也无偏，而且只含一步随机性。实际更新里的 \(V(S_{t+1})\) 还不是 \(v_\pi\)，所以 TD target 有偏，方差更小。</p>
-
-      <h2 id="compare">两边各靠什么</h2>
-      <table>
-        <thead><tr><th></th><th>蒙特卡洛</th><th>TD(0)</th><th>动态规划</th></tr></thead>
-        <tbody>
-          <tr><td>自举</td><td>不用别的估计</td><td>用 \(V(S_{t+1})\)</td><td>用下一状态的价值</td></tr>
-          <tr><td>采样</td><td>采样整段回报</td><td>采样一步</td><td>不采样，对模型求期望</td></tr>
-          <tr><td>何时能学</td><td>回合结束之后</td><td>每一步之后，未完成的序列也行</td><td>要有 \(P\) 和 \(r\)</td></tr>
-          <tr><td>任务</td><td>必须是会结束的回合</td><td>持续任务也可以</td><td>由模型决定</td></tr>
-        </tbody>
-      </table>
-      <p>TD 用了马尔可夫性，在马尔可夫环境里通常更省样本。MC 不用这个性质，环境其实不是马尔可夫时往往更稳。</p>
-
-      <h2 id="batch">同一批数据</h2>
-      <p>数据只有有限的 \(K\) 条回合时，批量做法是反复抽取其中一条，对它做 MC 或 TD(0)，直到估计不再变。两者都收敛，但收敛到的东西不一样。</p>
-      <p>MC 收敛到让观测回报的平方误差最小的 \(V\)，也就是对这些 \(G_t\) 的最佳拟合。TD(0) 收敛到「最像这批数据的那个马尔可夫模型」的价值：用访问次数估计</p>
-      <div class="formula">\[\hat p_{sas'}=\frac{1}{N(s,a)}\sum_{k,t}\mathbf{1}(S_t^k,A_t^k,S_{t+1}^k=s,a,s'),\qquad
-      \hat r_{sa}=\frac{1}{N(s,a)}\sum_{k,t}\mathbf{1}(S_t^k,A_t^k=s,a)\,R_t^k\]</div>
-      <p>然后解这个经验 MDP。这叫 certainty equivalence。</p>
-      <div class="work">
-        <h3>八条回合里的 A 和 B</h3>
-        <p>没有折扣。八条回合是：一条 \(A,0,B,0\)，六条 \(B,1\)，一条 \(B,0\)。问 \(V(A)\) 和 \(V(B)\)。</p>
-        <p>B 的八次回报里有六次 1、两次 0，所以 \(V(B)=6/8=0.75\)。MC 里 A 只出现一次，那次回报是 0，所以 \(V(A)=0\)。</p>
-        <p>TD 先看经验转移：A 后面总是奖励 0 并进入 B，B 以 \(0.75\) 的频率拿到 1 后结束。于是 \(V(A)=0+V(B)=0.75\)。A 自己的那一次回报是 0，但 TD 相信「A 的价值就是 B 的价值」，把 B 上更丰富的样本借了过来。</p>
-      </div>
+      <p><b>(a) First-visit。</b> A 在第一条里第一次的回报是 2，在第二条里是 0。\(V(A)=(2+0)/2=1\)。B 在第一条里第一次是 \(-3\)，在第二条里第一次是 \(-2\)。\(V(B)=(-3-2)/2=-2.5\)。后面再次遇到的 A 和 B 都丢掉。</p>
+      <p><b>(b) Every-visit。</b> A 的四次是 2、\(-1\)、1、0，平均 \((2-1+1+0)/4=0.5\)。B 的四次是 \(-3\)、\(-3\)、\(-2\)、\(-3\)，平均 \(-11/4=-2.75\)。</p>
+      <p><b>(c) 最像数据的那张图。</b> 把看到的转移数一数。从 A 出发 4 次：1 次去 A（奖励 3），3 次去 B（奖励 2、4、3）。从 B 出发 4 次：2 次去 A（奖励 \(-4\)、\(-2\)），2 次去 C（奖励都是 \(-3\)）。C 之后没有再转移。</p>
+      <p>最大似然就是用频率当概率、用平均当奖励：</p>
+      <ul class="clean">
+        <li>\(A\to A\) 概率 \(1/4\)，奖励 3。\(A\to B\) 概率 \(3/4\)，平均奖励 \((2+4+3)/3=3\)。</li>
+        <li>\(B\to A\) 概率 \(1/2\)，平均奖励 \((-4-2)/2=-3\)。\(B\to C\) 概率 \(1/2\)，奖励 \(-3\)。</li>
+        <li>C 是终点，奖励 0。</li>
+      </ul>
+      <p>若课程要求写成「每个状态一个奖励」，离开 A 的四笔奖励平均是 \((3+2+4+3)/4=3\)，离开 B 的四笔平均是 \((-4-3-2-3)/4=-3\)。转移概率不变。</p>
+      <p>这张图就是 TD 在同一批数据上会去解的那个模型：不直接平均回报，而先相信经验里的转移和奖励，再解 Bellman 方程。First-visit 和 every-visit 则是直接平均 \(G\)，所以 (a) 和 (b) 的数跟「先画图再解方程」可以不一样。</p>
       <div class="pager">
-        <a href="vi.html">上一章 · 价值迭代与策略迭代</a>
-        <a href="control.html">下一章 · 无模型控制</a>
+        <a href="vi.html">上一章 · 压缩和策略改进</a>
+        <a href="control.html">下一章 · 没有模型时怎么改策略</a>
       </div>
-      <p class="foot">对照讲义 5 的 print 版：first-visit 与 every-visit 在页脚 8–9，增量均值在页脚 10–11，TD(0) 在页脚 19–20，自举与采样在页脚 24，批量与 A/B 例子在页脚 26–31。</p>
     </article>
   </div>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>

@@ -30,69 +30,56 @@
   <div class="sheet">
     <aside class="toc">
       <p>本章</p>
-      <a href="#setup">一步、没有状态</a>
-      <a href="#greedy">三种会线性后悔的做法</a>
-      <a href="#lower">下界</a>
-      <a href="#ucb">乐观与 UCB1</a>
-      <a href="#bayes">后验与 Thompson</a>
-      <a href="#lin">有上下文时</a>
+      <a href="#what">这是什么</a>
+      <a href="#why">用来做什么</a>
+      <a href="#formula">公式在说什么</a>
+      <a href="#proof">证明在干什么</a>
+      <a href="#ex">题 4 怎么做</a>
     </aside>
     <article>
-      <p class="kicker">第 09 章 · 讲义 9</p>
+      <p class="kicker">第 09 章 · 练习册题 4 · 讲义 9 页脚 17–19</p>
       <h1>多臂赌博机</h1>
-      <p class="meta">要会做的事：用遗憾把「没选最优臂」写成可加的损失，从 Hoeffding 推出 \(\sqrt{2\log t/N_t(a)}\)，并说出 Thompson 抽样抽的是后验、不是样本均值。</p>
 
-      <h2 id="setup">一步、没有状态</h2>
-      <p>多臂赌博机是 \(\langle A,R\rangle\)。动作集合已知，每个动作 \(a\) 有一个未知的奖励分布 \(R(\cdot\mid a)\)。每一步选 \(A_t\)，环境从 \(R_{A_t}\) 里抽 \(R_t\)。下一步的分布不依赖过去，也没有状态。它是只有一步、没有状态的 MDP，探索和利用在这里最干净。</p>
-      <p>动作价值是均值 \(q(a)=\mathbb{E}[R\mid a]\)，最优值 \(v^\star=\max_a q(a)\)。一步遗憾和总遗憾是</p>
-      <div class="formula">\[I_t=\mathbb{E}[v^\star-q(A_t)],\qquad L_T=\mathbb{E}\!\left[\sum_{t=1}^{T}(v^\star-q(A_t))\right]\]</div>
-      <p>最大化累计奖励就是最小化 \(L_T\)。令 \(N_T(a)\) 为动作 \(a\) 被选的次数，间隙 \(\Delta_a=v^\star-q(a)\)，则 \(L_T=\sum_a\mathbb{E}[N_T(a)]\Delta_a\)。间隙大的臂不该被拉很多次。问题是 \(\Delta_a\) 未知。</p>
+      <h2 id="what">这是什么</h2>
+      <p>有好几台机器，每台的奖励分布不知道。每一步只能拉一台，看到一个奖励。没有状态，下一步的分布也不受这一步影响。你要在「多拉拉过的、看起来好的」和「去试试还不了解的」之间做选择。</p>
 
-      <h2 id="greedy">三种会线性后悔的做法</h2>
-      <p>用增量蒙特卡洛估计均值，\(Q_t(a)\) 是动作 \(a\) 到目前为止的样本平均。贪心每步选 \(Q_t\) 最大的臂。一旦某个次优臂因为前几次运气好变成当前最大，算法就再也不试别的，\(N_t\) 不再增加，估计也不再修正。之后每一步遗憾都是那个固定的 \(\Delta_a\)，总遗憾随 \(T\) 线性增长。</p>
-      <p>乐观初始化把每个 \(Q_0(a)\) 设得很高。一个臂的真实均值若比较低，拉过之后 \(Q\) 会掉下来，算法就去拉别的，所以一开始会系统地试一遍。它仍然可能锁死在一个次优臂上，总遗憾仍可以是线性的。</p>
-      <p>ε-greedy 以概率 \(1-\varepsilon\) 贪心，以概率 \(\varepsilon\) 均匀随机。常数 \(\varepsilon\) 保证</p>
-      <div class="formula">\[I_t\ge\frac{\varepsilon}{|A|}\sum_a\Delta_a\]</div>
-      <p>探索永不停止，总遗憾还是线性。若让 \(\varepsilon_t\) 下降，渐近总遗憾可以是对数的，但合适的下降速度依赖未知的 \(\Delta_a\)，不能直接拿来用。</p>
+      <h2 id="why">用来做什么</h2>
+      <p>题 4 给两台臂各拉过几次的奖励，问按 UCB1，下一次拉哪台。证明要你从 Hoeffding 不等式推出那个根号，而不是把公式背下来就结束。</p>
 
-      <h2 id="lower">下界</h2>
-      <p>难的例子是：最优臂和别的臂看起来很像，均值却不同。像不像由奖励分布的 KL 散度衡量。任何算法的渐近总遗憾至少是对数的：</p>
-      <div class="formula">\[\lim_{t\to\infty}L_t\;\ge\;\log t\cdot\sum_{a:\,\Delta_a\gt 0}\frac{\Delta_a}{\mathrm{KL}(R_a\|R_{a^\star})}\]</div>
-      <p>线性遗憾不是必须付出的代价。对数是这一类问题的地板。讲义页脚 14。</p>
-
-      <h2 id="ucb">乐观与 UCB1</h2>
-      <p>不确定时，先假设它很好。给每个臂一个半径 \(U_t(a)\)，使 \(q(a)\le Q_t(a)+U_t(a)\) 以很高的概率成立，然后选上界最大的臂：</p>
-      <div class="formula">\[A_{t+1}=\arg\max_a\big(Q_t(a)+U_t(a)\big)\]</div>
-      <p>拉得越多，\(U_t(a)\) 越小，\(Q_t(a)\) 越可信。没拉过的臂上界很大，所以会被拉到。</p>
-      <p>奖励先缩放到 \([0,1]\)。Hoeffding 不等式：\(X_1,\ldots,X_t\) 独立同分布、落在 \([0,1]\)，样本均值 \(\bar X_t\)，则</p>
-      <div class="formula">\[P\big(\mathbb{E}[X]\gt\bar X_t+u\big)\le e^{-2tu^2}\]</div>
-      <p>换成一个臂被拉了 \(N_t(a)\) 次，令 \(e^{-2N_t(a)U_t(a)^2}=p\)，解出 \(U_t(a)=\sqrt{-\log p/(2N_t(a))}\)。取失败概率 \(p_t=t^{-4}\)，\(-\log p_t=4\log t\)，半径变成</p>
-      <div class="formula">\[U_t(a)=\sqrt{\frac{2\log t}{N_t(a)}}\]</div>
-      <p>这里的 \(\log\) 是自然对数，和指数里的底相同。UCB1 就是</p>
+      <h2 id="formula">公式在说什么</h2>
+      <p>\(Q_t(a)\) 是臂 \(a\) 到目前为止的样本平均。\(N_t(a)\) 是它被拉过的次数。UCB1 选</p>
       <div class="formula">\[A_{t+1}=\arg\max_a\left(Q_t(a)+\sqrt{\frac{2\log t}{N_t(a)}}\right)\]</div>
-      <p>课程证明的是一个把 \(\log t\) 换成 \(\log T\) 的变体：固定地平线 \(T\ge |A|\) 时，总遗憾是 \(O(\sqrt{|A|T\log T})\)，比线性慢。证明先定义「干净事件」：每个臂、每个时刻，真均值都落在 \(Q\pm U\) 里。总遗憾拆成干净事件和它的补集两块，分别估计。讲义页脚 17–23。</p>
+      <p>人话：平均奖励高的优先。拉得少的，根号大，也会被抬上去。\(\log\) 是自然对数。不确定的时候先把它想得好，这就是 optimism。</p>
+
+      <h2 id="proof">证明在干什么</h2>
+      <p>奖励先缩放到 \([0,1]\)。Hoeffding 说：\(t\) 个独立样本都落在 \([0,1]\)，样本均值记 \(\bar X\)，则真均值比 \(\bar X+u\) 还大的概率不超过 \(e^{-2tu^2}\)。</p>
+      <p>换成一台臂，样本数是 \(N=N_t(a)\)。我们想要一个半径 \(U\)，使「真均值比 \(Q+U\) 还大」这件事很少发生。令这个概率等于一个很小的 \(p\)：</p>
+      <div class="formula">\[e^{-2NU^2}=p\qquad\Rightarrow\qquad U=\sqrt{\frac{-\log p}{2N}}\]</div>
+      <p>人话：失败概率越小，半径越大；拉得越多，半径越小。为了让时间越久、这个失败概率越严，取 \(p=t^{-4}\)。于是 \(-\log p=4\log t\)，</p>
+      <div class="formula">\[U=\sqrt{\frac{4\log t}{2N}}=\sqrt{\frac{2\log t}{N}}\]</div>
+      <p>把 \(Q+U\) 最大的臂拉下来，就是 UCB1。页脚 20–23 是 optional，在证明总遗憾是次线性的，不在 useful 那一列。</p>
+
+      <h2 id="ex">题 4 怎么做</h2>
       <div class="work">
-        <h3>哪条臂的上界更大</h3>
-        <p>取 \(2\ln t=4\)，也就是 \(t=e^2\)。臂 A：\(Q=1\)，\(N=1\)，半径 \(\sqrt{4/1}=2\)，上界 \(1+2=3\)。臂 B：\(Q=2\)，\(N=8\)，半径 \(\sqrt{4/8}=\sqrt{1/2}\)，上界约 \(2.71\)。均值更高的 B 已经拉了很多次，上界反而更低。下一步选 A。</p>
+        <h3>先分别求平均</h3>
+        <p>十步已经做完，所以公式里的 \(t=10\)，问的是第 11 步。</p>
+        <p>臂 A 拉了 6 次：0.77、0.54、0.69、0.54、0.23、0.85。和是 3.62，\(Q_A=3.62/6=0.6033\)。</p>
+        <p>臂 B 拉了 4 次：0.92、1.00、0.62、0.77。和是 3.31，\(Q_B=3.31/4=0.8275\)。</p>
+        <p>\(2\ln 10\approx 4.605\)。</p>
+        <ul class="clean">
+          <li>A 的半径 \(\sqrt{4.605/6}\approx 0.876\)，上界 \(0.603+0.876=1.479\)。</li>
+          <li>B 的半径 \(\sqrt{4.605/4}\approx 1.073\)，上界 \(0.828+1.073=1.900\)。</li>
+        </ul>
+        <p>1.900 更大，下一步选 B。B 的平均已经更高，被拉的次数又更少，两边都占上风。</p>
       </div>
-
-      <h2 id="bayes">后验与 Thompson</h2>
-      <p>UCB 除了奖励有界，不假设分布的形状。贝叶斯赌博机给每个臂的未知参数一个先验。看到数据后用贝叶斯更新后验。先验靠谱时，这比只看样本均值更省。一般的更新没有闭式；先验和似然是共轭对时，后验仍是同一族，可以手算。</p>
-      <p>二元奖励 \(R_t\in\{0,1\}\) 常把臂建成成功概率 \(\theta_a\) 的伯努利分布。Beta 先验与伯努利共轭：先验 \(\mathrm{Beta}(\alpha,\beta)\)，观察到 1 就把 \(\alpha\) 加 1，观察到 0 就把 \(\beta\) 加 1。后验均值是 \(\alpha/(\alpha+\beta)\)。</p>
-      <p>Thompson 抽样每一步对每个臂从当前后验里抽一个参数，用这个样本算动作价值，再选最大的那个；看到奖励后只更新被拉的那条臂的后验。它达到与下界同阶的遗憾，实践里常常很好。和 UCB 的差别是：UCB 用一个确定的上界，Thompson 用一次后验抽样来表示「还不确定」。</p>
-
-      <h2 id="lin">有上下文时</h2>
-      <p>上下文赌博机是 \(\langle A,S,R\rangle\)。每步先看到上下文 \(S_t\)，再选动作，奖励分布是 \(R(\cdot\mid S_t,A_t)\)。上下文就是状态，但下一步的上下文不由这一步的动作决定，所以仍比 MDP 简单。</p>
-      <p>线性假设：每个臂有自己的参数，\(q(s,a)=\phi(s,a)^\top\theta_a^\star\)。只拿这个臂自己的数据做岭回归，</p>
-      <div class="formula">\[\min_{\theta_a}\sum_t\big(\phi(s_t,a)^\top\theta_a-r_t\big)^2+\|\theta_a\|_2^2\]</div>
-      <p>解是 \(\hat\theta_a=A_a^{-1}b_a\)，其中 \(A_a=I+\sum_t\phi\phi^\top\)，\(b_a=\sum_t\phi\, r_t\)。LinUCB 把 UCB 的半径换成这个线性模型的不确定度：</p>
-      <div class="formula">\[A_{t+1}=\arg\max_a\left(\phi(s,a)^\top\hat\theta_a+\alpha\sqrt{\phi(s,a)^\top A_a^{-1}\phi(s,a)}\right)\]</div>
-      <p>选完动作、看到奖励后，只更新这一条臂的 \(A_a\) 和 \(b_a\)。\(\alpha\gt 0\) 是置信度的宽度。特征形式和函数近似一章相同，这里多出来的是用 \(A_a^{-1}\) 衡量「这个方向的数据还少」。讲义页脚 39–43。</p>
+      <div class="paper">
+        <b>卷面英文</b>
+        <p>By Hoeffding, \(P(q(a)>Q_t(a)+U)\le e^{-2N_t(a)U^2}\). Set the right-hand side equal to \(t^{-4}\) and solve \(U=\sqrt{2\log t/N_t(a)}\). Choose \(\arg\max_a(Q_t(a)+U_t(a))\).</p>
+      </div>
       <div class="pager">
         <a href="pg.html">上一章 · 策略梯度</a>
         <a href="index.html">返回目录</a>
       </div>
-      <p class="foot">对照讲义 9 的 print 版：遗憾在页脚 7–8，贪心、乐观初始化和 ε-greedy 在页脚 10–12，下界在页脚 14，Hoeffding 与 UCB1 在页脚 16–19，Thompson 抽样在页脚 25–30，上下文赌博机与 LinUCB 在页脚 39–43。</p>
     </article>
   </div>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
