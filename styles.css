@@ -91,6 +91,18 @@ h1 {
   color: var(--gold);
 }
 .chapters h2 { font-family: var(--serif); font-size: 26px; font-weight: 560; margin: 0 0 4px; }
+.tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: 3px;
+}
 .chapters p { margin: 0; color: var(--muted); }
 .chapters a.go {
   text-decoration: none;
@@ -224,8 +236,15 @@ input[type="text"], input[type="number"] {
 .foot { color: var(--muted); font-size: 14px; margin-top: 28px; }
 
 @media (max-width: 860px) {
-  .chapters li, .sheet, .board, .grid-2 { grid-template-columns: 1fr; }
-  .toc { position: static; display: flex; gap: 10px 14px; overflow-x: auto; }
+  .chapters li, .sheet, .board, .grid-2 { grid-template-columns: minmax(0, 1fr); }
+  .sheet > * { min-width: 0; }
+  .toc {
+    position: static;
+    display: flex;
+    gap: 10px 14px;
+    overflow-x: auto;
+    max-width: 100%;
+  }
   .toc a { white-space: nowrap; }
   .chapters a.go { justify-self: start; }
   .site { align-items: flex-start; flex-direction: column; }

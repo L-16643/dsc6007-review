@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>马尔可夫决策 · DSC6007</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,460;8..60,560&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site">
+    <a class="brand" href="index.html">DSC6007 <span>学习手册</span></a>
+    <nav>
+      <a href="index.html">目录</a>
+      <a href="dp.html">规划</a>
+      <a href="spp.html">最短路</a>
+      <a href="mdp.html" aria-current="page">马尔可夫</a>
+      <a href="vi.html">迭代</a>
+      <a href="mctd.html">预测</a>
+      <a href="control.html">控制</a>
+      <a href="fa.html">近似</a>
+      <a href="pg.html">梯度</a>
+      <a href="bandits.html">赌博机</a>
+    </nav>
+  </header>
+  <div id="readbar"></div>
+  <div class="sheet">
+    <aside class="toc">
+      <p>本章</p>
+      <a href="#pieces">五件东西</a>
+      <a href="#markov">什么叫马尔可夫</a>
+      <a href="#trade">探索和利用</a>
+      <a href="#mrp">只有奖励，还没有动作</a>
+      <a href="#return">回报</a>
+      <a href="#bellman">MRP 的线性方程</a>
+      <a href="#mdp">加上动作</a>
+      <a href="#op">Bellman 算子</a>
+      <a href="#lemmas">两个引理</a>
+      <a href="#inf">无限期</a>
+      <a href="#opt">什么样的策略算最优</a>
+    </aside>
+    <article>
+      <p class="kicker">第 03 章 · 讲义 3</p>
+      <h1>马尔可夫决策过程</h1>
+      <p class="meta">前两章在最小化代价。从这里起符号换成最大化折扣回报。要会做的事：从 \(G_t\) 推出 Bellman 方程，把 MRP 写成 \((I-\gamma P)v=r\)，并说明 \(v^\star=Tv^\star\) 的解唯一、贪心策略最优。</p>
+
+      <h2 id="pieces">五件东西</h2>
+      <p>强化学习要学的是一串决策。每一步，agent 交出动作 \(A_t\)，环境交回观测 \(O_{t+1}\) 和标量奖励 \(R_{t+1}\)。到时刻 \(t\) 为止，能看见的全部历史是 \(H_t\)。环境内部还有自己的状态，agent 通常看不见；agent 用来做决定的状态是历史的某个函数 \(S^a_t=f(H_t)\)。</p>
+      <ul class="clean">
+        <li><b>奖励</b> \(R_t\) 只说明这一步好不好。目标被写成「期望总奖励最大」，以后的好坏都要折进这个标量。</li>
+        <li><b>策略</b> 把状态变成动作。确定性是 \(\pi(s)=a\)，随机策略是 \(\pi(a\mid s)=P(A_t=a\mid S_t=s)\)。</li>
+        <li><b>价值</b> 预测的是「从这个状态出发、按这个策略走下去，期望还能拿多少」。它用来比较状态，也用来比较策略。</li>
+        <li><b>模型</b> 预测下一步会去哪、奖励大概是多少。有模型就能用动态规划；没有模型就是后面几章的 model-free。</li>
+      </ul>
+      <p>环境完全可观测时，观测、agent 状态、环境状态是同一个 \(S_t\)。这就是 MDP。扑克这类看不到别人牌的问题是 POMDP，这门课不展开。</p>
+
+      <h2 id="markov">什么叫马尔可夫</h2>
+      <p>状态是马尔可夫的，当且仅当它已经包含历史里对未来有用的全部信息：</p>
+      <div class="formula">\[P(S_{t+1}\mid S_t)=P(S_{t+1}\mid S_1,\ldots,S_t)\]</div>
+      <p>知道 \(S_t\) 之后，更早的历史可以丢掉。整段历史 \(H_t\) 本身总是马尔可夫的，只是太长，算法不会直接拿它当状态。</p>
+      <p>没有奖励、也没有动作时，有限状态马尔可夫链是 \(\langle S,P\rangle\)。\(p_{ss'}=P(S_{t+1}=s'\mid S_t=s)\)，矩阵 \(P\) 的每一行和为 1。</p>
+
+      <h2 id="trade">探索和利用</h2>
+      <p>模型未知时，agent 靠试错。探索是去还没看清的地方，换信息；利用是按目前的信息把奖励拿满。试错的当时会少拿奖励。这个交换从这里开始，到赌博机一章才被写成遗憾。</p>
+
+      <h2 id="mrp">只有奖励，还没有动作</h2>
+      <p>马尔可夫奖励过程是链加上奖励，策略还没出现，或者已经被固定、吸进了转移里。它是四元组 \(\langle S,P,r,\gamma\rangle\)。\(r_s=\mathbb{E}[R_{t+1}\mid S_t=s]\)，折扣 \(\gamma\in[0,1]\)。</p>
+
+      <h2 id="return">回报</h2>
+      <p>从时刻 \(t\) 起的折扣回报是</p>
+      <div class="formula">\[G_t=R_{t+1}+\gamma R_{t+2}+\gamma^2 R_{t+3}+\cdots=\sum_{k=0}^{\infty}\gamma^k R_{t+k+1}\]</div>
+      <p>\(\gamma=0\) 只看下一步。\(\gamma=1\) 把未来和现在看成一样重，只能用在回合一定会结束的情形，否则和可能无穷。\(0\lt\gamma\lt 1\) 让远处的奖励变小，也让后面的收敛证明成立。价值是回报的条件期望：\(v(s)=\mathbb{E}[G_t\mid S_t=s]\)。</p>
+
+      <h2 id="bellman">MRP 的线性方程</h2>
+      <p>把 \(G_t\) 拆成「下一步奖励 + 折扣后的剩余回报」：</p>
+      <div class="formula">\[v(s)=\mathbb{E}[R_{t+1}+\gamma G_{t+1}\mid S_t=s]=r_s+\gamma\sum_{s'}p_{ss'}v(s')\]</div>
+      <p>第二步用了马尔可夫性：给定 \(S_{t+1}\)，更早的 \(S_t\) 不再提供信息，所以 \(\mathbb{E}[G_{t+1}\mid S_t=s]=\mathbb{E}[v(S_{t+1})\mid S_t=s]\)。写成向量就是 \(v=r+\gamma Pv\)，也就是</p>
+      <div class="formula">\[v=(I-\gamma P)^{-1}r\]</div>
+      <p>状态一多，把这个逆矩阵算出来就太贵。后面的迭代、蒙特卡洛和 TD 都是在避开这一个逆。</p>
+      <div class="work">
+        <h3>两个状态，手解</h3>
+        <p>\(\gamma=\tfrac12\)。状态 1 奖励 \(r_1=0\)，以 \(\tfrac12\) 留在 1、以 \(\tfrac12\) 去 2。状态 2 奖励 \(r_2=2\)，下一步一定留在 2。</p>
+        <p>状态 2：\(v_2=2+\tfrac12 v_2\)，所以 \(v_2=4\)。状态 1：\(v_1=\tfrac12(\tfrac12 v_1+\tfrac12\cdot 4)=\tfrac14 v_1+1\)，所以 \(\tfrac34 v_1=1\)，\(v_1=\tfrac43\)。</p>
+      </div>
+
+      <h2 id="mdp">加上动作</h2>
+      <p>MDP 是 \(\langle S,A,P,r,\gamma\rangle\)。转移和奖励都多一个动作：\(p_{sas'}=P(S_{t+1}=s'\mid S_t=s,A_t=a)\)，\(r_{sa}=\mathbb{E}[R_{t+1}\mid S_t=s,A_t=a]\)。奖励也可以定义在 \((s,a,s')\) 上，课程默认用 \(r_{sa}\)，除非题目另写。</p>
+      <p>随机策略 \(\pi(a\mid s)\) 把 MDP 变回一个 MRP：先按 \(\pi\) 抽动作，再按 \(p_{sas'}\) 转移。早期讲义里的 \(\pi=\{\mu_0,\mu_1,\ldots\}\) 可以每期换规则。无限期、转移和奖励都不随时间变时，只考虑平稳策略，每期用同一个 \(\mu\)，也可以写成向量，\(\pi_s\) 是状态 \(s\) 上选的动作。</p>
+
+      <h2 id="op">Bellman 算子</h2>
+      <p>有限期、要最大化 \(\mathbb{E}[\sum_{t=0}^{T-1}\gamma^t R_{t+1}]\) 时，动态规划仍从最后一期往前。把代价换成奖励、min 换成 max 之后，再除掉每一层公共的 \(\gamma\) 次方，得到与时间无关的写法。定义 Bellman 最优算子</p>
+      <div class="formula">\[(Tv)(s)=\max_{a\in A}\left(r_{sa}+\gamma\sum_{s'}p_{sas'}\,v(s')\right)\]</div>
+      <p>\(T^k\) 表示连做 \(k\) 次，\(T^0v=v\)。固定一个平稳确定性策略时，没有 max，只有这个策略指定的动作：</p>
+      <div class="formula">\[(T_\pi v)(s)=r_{s\pi(s)}+\gamma\sum_{s'}p_{s\pi(s)s'}\,v(s')\]</div>
+      <p>有限期问题算的就是 \(T^N v_0\)。无限期才需要问：一直代下去会不会收到一个不动点。</p>
+
+      <h2 id="lemmas">两个引理</h2>
+      <p><b>单调性。</b> 若 \(v(s)\le v'(s)\) 对每个 \(s\) 成立，则 \(T^k v\le T^k v'\)，换成 \(T_\pi\) 也同样。特别地，若 \(v\le Tv\)，则 \(Tv\le T^2v\le T^3v\le\cdots\)，迭代是往上走的。</p>
+      <p><b>常数平移。</b> 每个状态都加上同一个数 \(b\) 时，做 \(k\) 次算子会把这个常数乘上 \(\gamma^k\)：</p>
+      <div class="formula">\[T^k(v+b\cdot 1)=T^k v+\gamma^k b,\qquad T_\pi^k(v+b\cdot 1)=T_\pi^k v+\gamma^k b\]</div>
+      <p>\(1\) 是全 1 向量。折扣每多做一次，就把加上去的常数打一个 \(\gamma\)。这两个引理是无限期收敛证明的工具，讲义页脚 46 和 48。</p>
+
+      <h2 id="inf">无限期</h2>
+      <p>无限期没有「最后一期」，倒推不知道从哪开始，策略也变成无穷串。补两条假设：奖励有界，\(|R_t|\le M\)；并且 \(0\lt\gamma\lt 1\)。那么从任意初值 \(v_0\) 出发，</p>
+      <div class="formula">\[v^\star(s)=\lim_{N\to\infty}(T^N v_0)(s)\]</div>
+      <p>\(v^\star\) 就是最优价值。固定策略时同样有 \(v_\pi=\lim T_\pi^N v_0\)。讲义页脚 51 和 55。</p>
+      <p>于是 \(v^\star\) 是方程 \(v=Tv\) 的解，而且是唯一解。任何满足 \(v\ge Tv\) 的向量都在 \(v^\star\) 上方；\(v\le Tv\) 则在下方。固定策略的方程 \(v=T_\pi v\) 同样唯一，\(v\ge T_\pi v\) 推出 \(v\ge v_\pi\)。写开就是</p>
+      <div class="formula">\[v^\star(s)=\max_a\left(r_{sa}+\gamma\sum_{s'}p_{sas'}v^\star(s')\right)\]
+      \[v_\pi(s)=r_{s\pi(s)}+\gamma\sum_{s'}p_{s\pi(s)s'}v_\pi(s')\]</div>
+
+      <h2 id="opt">什么样的策略算最优</h2>
+      <p>平稳策略 \(\pi\) 最优，当且仅当它在每个状态都取到 Bellman 方程里的那个 max，也就是 \(Tv^\star=T_\pi v^\star\)。做法是：先有 \(v^\star\)，再对每个 \(s\) 选</p>
+      <div class="formula">\[a_s\in\arg\max_a\left(r_{sa}+\gamma\sum_{s'}p_{sas'}v^\star(s')\right)\]</div>
+      <p>最优策略不一定只有一个。某个状态上若有好几个动作同时达到最大，选其中任意一个都最优，在这些动作上任意随机化也最优。随机化不能把概率放在达不到最大的动作上。</p>
+      <div class="paper">
+        <b>卷面英文</b>
+        <p>A state is Markov when \(P(S_{t+1}\mid S_t)=P(S_{t+1}\mid S_1,\ldots,S_t)\). For an MRP, \(v=r+\gamma Pv\). A stationary policy is optimal if and only if it attains the maximum in Bellman’s equation at every state.</p>
+      </div>
+      <div class="pager">
+        <a href="spp.html">上一章 · 最短路</a>
+        <a href="vi.html">下一章 · 价值迭代与策略迭代</a>
+      </div>
+      <p class="foot">对照讲义 3 的 print 版：五要素在页脚 6–16，马尔可夫性在页脚 11，MRP 与回报在页脚 28–31，Bellman 方程与矩阵解在页脚 33–35，MDP 在页脚 37，算子在页脚 43–44，两个引理在页脚 46 和 48，收敛在页脚 51 和 55，不动点在页脚 57 和 60，最优性充要条件在页脚 62–64。</p>
+    </article>
+  </div>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>

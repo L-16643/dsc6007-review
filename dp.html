@@ -15,10 +15,15 @@
     <a class="brand" href="index.html">DSC6007 <span>学习手册</span></a>
     <nav>
       <a href="index.html">目录</a>
-      <a href="dp.html" aria-current="page">动态规划</a>
+      <a href="dp.html" aria-current="page">规划</a>
       <a href="spp.html">最短路</a>
-      <a href="fa.html">函数近似</a>
-      <a href="pg.html">策略梯度</a>
+      <a href="mdp.html">马尔可夫</a>
+      <a href="vi.html">迭代</a>
+      <a href="mctd.html">预测</a>
+      <a href="control.html">控制</a>
+      <a href="fa.html">近似</a>
+      <a href="pg.html">梯度</a>
+      <a href="bandits.html">赌博机</a>
     </nav>
   </header>
   <div id="readbar"></div>
@@ -31,6 +36,7 @@
       <a href="#expect">期望写在哪里</a>
       <a href="#finite">有限状态</a>
       <a href="#worked">完整手算</a>
+      <a href="#augment">状态不够时</a>
       <a href="#try">自己算一遍</a>
     </aside>
     <article>
@@ -43,7 +49,7 @@
       <div class="formula">\[x_{k+1}=f_k(x_k,u_k,w_k)\]</div>
       <p>\(w_k\) 彼此独立，它的分布可以依赖当前的 \(x_k\) 和 \(u_k\)。总代价是终端代价加上每一期代价的期望：</p>
       <div class="formula">\[\mathbb{E}\!\left[g_N(x_N)+\sum_{k=0}^{N-1} g_k(x_k,u_k,w_k)\right]\]</div>
-      <p>开环是在 \(k=0\) 就把整串 \((u_0,\ldots,u_{N-1})\) 定死。有随机性时，后面的 \(x_k\) 还没看到，这样通常更差。闭环是准备一组规则 \(\mu_k\)，让 \(u_k=\mu_k(x_k)\)。一组规则 \(\pi=\{\mu_0,\ldots,\mu_{N-1}\}\) 叫策略。\(J^\star(x_0)\) 是从 \(x_0\) 出发、在所有策略里能达到的最小期望代价。</p>
+      <p>开环是在 \(k=0\) 就把整串 \((u_0,\ldots,u_{N-1})\) 定死。有随机性时，后面的 \(x_k\) 还没看到，这样通常更差。闭环是准备一组规则 \(\mu_k\)，让 \(u_k=\mu_k(x_k)\)。一组规则 \(\pi=\{\mu_0,\ldots,\mu_{N-1}\}\) 叫策略。每个状态上的控制都落在允许集合里，即 \(\mu_k(x_k)\in U_k(x_k)\)，才叫可行策略。\(J^\star(x_0)\) 是从 \(x_0\) 出发、在所有可行策略里能达到的最小期望代价。没有随机性时，开环和闭环的最优代价相同；有随机性时，闭环能用后来看到的状态改决定，这门课主要做闭环。</p>
 
       <h2 id="tail">为什么从尾巴算</h2>
       <p>最优策略有一个局部性质：不管你怎么走到 \(x_k\)，从 \(x_k\) 往后的那段也必须是最优的。不然把尾巴换成更好的策略，总代价会下降，原来的整段就不是最优。</p>
@@ -88,6 +94,16 @@
       </div>
       <p>写答案时每个状态占一小块：先列可行 \(u\)，每行是「阶段代价 + 下一状态的 \(J\)」，再框出最小值和对应的 \(u\)。不要把题目原文抄上去。</p>
 
+      <h2 id="augment">状态不够时，把记忆写进状态</h2>
+      <p>递推要求下一状态只通过 \(x_k,u_k,w_k\) 决定，并且各期的 \(w_k\) 独立。现实里这两条常被打破。修法都叫 state augmentation：把缺的记忆收进一个新的状态，让新系统重新满足原来的假设。讲义页脚 67–71。</p>
+      <p><b>时间滞后。</b> 若 \(x_{k+1}\) 还依赖 \(x_{k-1}\) 和 \(u_{k-1}\)，单独的 \(x_k\) 不够。令新状态带上「上一期的状态」和「上一期的控制」：</p>
+      <div class="formula">\[\tilde x_k=\begin{pmatrix}x_k\\ y_k\\ s_k\end{pmatrix},\qquad
+      \tilde x_{k+1}=\begin{pmatrix}f_k(x_k,y_k,u_k,s_k,w_k)\\ x_k\\ u_k\end{pmatrix}\]</div>
+      <p>\(y_{k+1}\) 记下现在的 \(x_k\)，\(s_{k+1}\) 记下现在的 \(u_k\)。下一步要用的滞后量就在新状态里。滞后超过一期，就再多记几期。</p>
+      <p><b>扰动相关。</b> 若 \(w_k=\lambda w_{k-1}+\xi_k\)，而 \(\xi_k\) 独立，就把上一期扰动收进状态。令 \(y_k=w_{k-1}\)，则这一期的扰动是 \(\lambda y_k+\xi_k\)，并且 \(y_{k+1}=\lambda y_k+\xi_k\)。对新系统而言，随机性只来自独立的 \(\xi_k\)。更一般的线性相关是 \(y_{k+1}=A_k y_k+\xi_k\)、\(w_k=C_k y_{k+1}\)，同样把 \(y\) 并进状态。</p>
+      <p><b>预报。</b> 做决定时若已经知道这一期扰动来自哪一个分布 \(Q_i\)，这个指标 \(i\) 就是额外信息。下一期的预报 \(\xi_k\) 以概率 \(p_i\) 取 \(i\in\{1,\ldots,m\}\)，存进 \(y_{k+1}\)。到了下一期，\(w_{k+1}\) 按 \(Q_{y_{k+1}}\) 抽。增广后的扰动是一对 \((w_k,\xi_k)\)，状态是 \((x_k,y_k)\)。</p>
+      <p>三种情形的计算都不变：对新状态跑原来的倒推。代价是状态变大，表格更贵。这就是讲义结尾说的，动态规划把一串决策拆成一系列优化，但计算很重。</p>
+
       <h2 id="try">自己算一遍</h2>
       <p>同一类系统，代价改了。\(N=2\)，\(x\in\{0,1,2\}\)，\(u\in\{0,1\}\)，\(x'=\min(2,x+u)\)，\(g=x+3u\)，\(J_2(x)=x^2\)。因此 \(J_2(0)=0\)，\(J_2(1)=1\)，\(J_2(2)=4\)。求 \(k=1\) 三个状态，以及 \(x_0=1\) 时的 \(J_0\)。</p>
       <form id="dp-form">
@@ -110,7 +126,7 @@
         <a href="index.html">返回目录</a>
         <a href="spp.html">下一章 · 最短路</a>
       </div>
-      <p class="foot">对照讲义 1 的 print 版：算法陈述在页脚 46，证明在页脚 47–49，有限状态在页脚 63–64。</p>
+      <p class="foot">对照讲义 1 的 print 版：系统与代价在页脚 4–5，开环与闭环在页脚 24–26，最优性原理在页脚 29，算法在页脚 46，证明在页脚 47–49，有限状态在页脚 63–64，状态增广在页脚 67–71。</p>
     </article>
   </div>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>

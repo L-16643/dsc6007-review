@@ -15,10 +15,15 @@
     <a class="brand" href="index.html">DSC6007 <span>学习手册</span></a>
     <nav>
       <a href="index.html">目录</a>
-      <a href="dp.html">动态规划</a>
+      <a href="dp.html">规划</a>
       <a href="spp.html">最短路</a>
-      <a href="fa.html">函数近似</a>
-      <a href="pg.html" aria-current="page">策略梯度</a>
+      <a href="mdp.html">马尔可夫</a>
+      <a href="vi.html">迭代</a>
+      <a href="mctd.html">预测</a>
+      <a href="control.html">控制</a>
+      <a href="fa.html">近似</a>
+      <a href="pg.html" aria-current="page">梯度</a>
+      <a href="bandits.html">赌博机</a>
     </nav>
   </header>
   <div id="readbar"></div>
@@ -26,6 +31,7 @@
     <aside class="toc">
       <p>本章</p>
       <a href="#why">直接动策略</a>
+      <a href="#fd">有限差分</a>
       <a href="#score">score 把模型消掉</a>
       <a href="#future">只乘以后面的回报</a>
       <a href="#scores">两种 score</a>
@@ -36,13 +42,19 @@
       <a href="#try">五题</a>
     </aside>
     <article>
-      <p class="kicker">第 04 章 · 讲义 8，页脚 12–33</p>
+      <p class="kicker">第 08 章 · 讲义 8，页脚 4–33</p>
       <h1>策略梯度</h1>
       <p class="meta">要会做的事：从 \(\nabla\log P_\theta(\tau)\) 推出只剩 \(\nabla\log\pi_\theta\)；说明只依赖状态的 baseline 期望梯度为 0；写出 \(A=q-v\)，并说明 TD 误差是它的无偏估计。</p>
 
       <h2 id="why">直接动策略</h2>
       <p>上一章先近似价值，再对价值贪心，从而得到策略。策略梯度换一条路：策略自己带参数 \(\theta\)，写成 \(\pi_\theta(a\mid s)\)，直接让目标 \(J(\theta)\) 变大。课程里 \(\pi_\theta(s,a)\) 和 \(\pi_\theta(a\mid s)\) 是同一个东西。</p>
-      <p>三种目标。回合制、从固定起点 \(s_1\) 出发：\(J_1(\theta)=v_{\pi_\theta}(s_1)\)。持续任务、按平稳分布 \(d_{\pi_\theta}\) 平均价值：\(J_{avV}(\theta)=\sum_s d_{\pi_\theta}(s)\,v_{\pi_\theta}(s)\)。持续任务、按平稳分布平均一步奖励：\(J_{avR}(\theta)=\sum_s d_{\pi_\theta}(s)\sum_a \pi_\theta(s,a)\,r_s^a\)。下面的手推用 \(\gamma=1\) 的回合回报，定理再把三种目标收成同一个形式。</p>
+      <p>直接参数化策略有三个好处：高维动作不必再对价值做一遍最大化；可以表示随机策略，函数近似时确定性最优策略不一定存在；收敛性质通常比贪心价值更稳。代价是常常只到局部最优，而且评估一条策略方差大、样本贵。</p>
+      <p>三种目标。回合制、从固定起点 \(s_1\) 出发：\(J_1(\theta)=v_{\pi_\theta}(s_1)\)。持续任务、按平稳分布 \(d_{\pi_\theta}\) 平均价值：\(J_{avV}(\theta)=\sum_s d_{\pi_\theta}(s)\,v_{\pi_\theta}(s)\)。持续任务、按平稳分布平均一步奖励：\(J_{avR}(\theta)=\sum_s d_{\pi_\theta}(s)\sum_a \pi_\theta(s,a)\,r_s^a\)。下面的手推用 \(\gamma=1\) 的回合回报，定理再把三种目标收成同一个形式。有了梯度之后，梯度上升、共轭梯度或拟牛顿都可以用来最大化 \(J\)。</p>
+
+      <h2 id="fd">有限差分</h2>
+      <p>若 \(J\) 不可导，或者暂时写不出梯度，可以对每个坐标做一个小扰动。\(u_k\) 是第 \(k\) 个标准基向量，</p>
+      <div class="formula">\[\frac{\partial J(\theta)}{\partial\theta_k}\approx\frac{J(\theta+\varepsilon u_k)-J(\theta)}{\varepsilon}\]</div>
+      <p>每个坐标都要单独再评估几次 \(J\)。估计很吵。策略可导时，下面的 score 用同一批轨迹把所有坐标的梯度一起估出来，不必对每个坐标重采样。</p>
 
       <h2 id="score">score 把模型消掉</h2>
       <p>一条轨迹 \(\tau=(S_0,A_0,R_1,\ldots,S_T)\) 的总回报是 \(G_\tau=\sum_{i=1}^T R_i\)。策略的价值是</p>
@@ -120,9 +132,9 @@
       <ol class="quiz" id="quiz"></ol>
       <div class="pager">
         <a href="fa.html">上一章 · 函数近似</a>
-        <a href="index.html">返回目录</a>
+        <a href="bandits.html">下一章 · 多臂赌博机</a>
       </div>
-      <p class="foot">对照讲义 8 的 print 版：score 推导在页脚 12–16，REINFORCE 在 17，定理在 18，softmax 与高斯在 19–20，baseline 与 advantage 在 22–23，TD 误差和更新在 29–30，compatible 在 31–33。</p>
+      <p class="foot">对照讲义 8 的 print 版：策略方法的利弊在页脚 4，三种目标在页脚 6，有限差分在页脚 9，score 推导在页脚 12–16，REINFORCE 在 17，定理在 18，softmax 与高斯在 19–20，baseline 与 advantage 在 22–23，TD 误差和更新在 29–30，compatible 在 31–33。</p>
     </article>
   </div>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>

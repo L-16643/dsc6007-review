@@ -15,10 +15,15 @@
     <a class="brand" href="index.html">DSC6007 <span>学习手册</span></a>
     <nav>
       <a href="index.html">目录</a>
-      <a href="dp.html">动态规划</a>
+      <a href="dp.html">规划</a>
       <a href="spp.html" aria-current="page">最短路</a>
-      <a href="fa.html">函数近似</a>
-      <a href="pg.html">策略梯度</a>
+      <a href="mdp.html">马尔可夫</a>
+      <a href="vi.html">迭代</a>
+      <a href="mctd.html">预测</a>
+      <a href="control.html">控制</a>
+      <a href="fa.html">近似</a>
+      <a href="pg.html">梯度</a>
+      <a href="bandits.html">赌博机</a>
     </nav>
   </header>
   <div id="readbar"></div>
@@ -26,10 +31,15 @@
     <aside class="toc">
       <p>本章</p>
       <a href="#why">为什么是最短路</a>
+      <a href="#both">两个方向</a>
+      <a href="#forward">正向递推</a>
+      <a href="#cpa">关键路径</a>
+      <a href="#hmm">隐马尔可夫</a>
       <a href="#label">标签在记什么</a>
       <a href="#algo">一次松弛</a>
       <a href="#proof">三句证明</a>
       <a href="#rules">取出谁</a>
+      <a href="#init">用一条路热启动</a>
       <a href="#demo">逐步看一条路</a>
     </aside>
     <article>
@@ -39,7 +49,50 @@
 
       <h2 id="why">为什么确定性系统变成最短路</h2>
       <p>没有随机 \(w\) 时，从起点到终点的每条控制序列都是图上的一条路，阶段代价是边权。最小总代价就是最短路。动态规划在分层图上从终点往回算；label correcting 从起点往前搜，两种写法在问同一件事：到这里的最短长度是多少。</p>
-      <p>图上要有一个起点 \(s\) 和一个终点 \(t\)。\(a_{ij}\) 是 \(i\) 到 \(j\) 的边权，没有边就当成 \(\infty\)。下面的正确性依赖「没有负环」。有负环时，绕圈可以让长度无限下降，最短路本身就没有意义。</p>
+      <p>图上要有一个起点 \(s\) 和一个终点 \(t\)。\(a_{ij}\) 是 \(i\) 到 \(j\) 的边权，没有边就当成 \(\infty\)。没有负环时最短路才有意义：绕一个总长度为负的圈，长度可以无限下降。后面的 label correcting 用了更强的假设，每条边的长度非负。讲义页脚 48。</p>
+      <p>确定性还有一个直接后果：给定策略和 \(x_0\)，后面的状态全部能算出来，闭环并不能比开环更便宜。随机问题没有这个结论。</p>
+
+      <h2 id="both">两个方向</h2>
+      <p>有限状态、没有扰动时，每个控制就是一条带费用的转移。若好几个控制都走到同一个下一状态，只保留费用最低的那条。于是问题就是分层图上从起点 \(s\) 到人工终点 \(t\) 的最短路。终端代价是 \(x_N\) 连到 \(t\) 的边。</p>
+      <div class="formula">\[J_N(i)=a^N_{it},\qquad J_k(i)=\min_{j\in S_{k+1}}\big(a^k_{ij}+J_{k+1}(j)\big)\]</div>
+      <p>\(a^k_{ij}=\infty\) 表示第 \(k\) 阶段没有控制能从 \(i\) 走到 \(j\)。\(J_0(s)\) 就是最短路长度。这是「确定性系统写成最短路」。讲义页脚 15–17。</p>
+      <p>反过来也行。把阶段数固定成 \(N\)，令 \(J_k(i)\) 为「从 \(i\) 出发、还要走 \(N-k\) 步到达 \(t\)」的最优费用。最后一动只剩直达终点的边，更早的阶段是</p>
+      <div class="formula">\[J_{N-1}(i)=a_{it},\qquad J_k(i)=\min_j\big(a_{ij}+J_{k+1}(j)\big)\]</div>
+      <p>所以最短路也能写成确定性有限状态系统。讲义页脚 18。</p>
+
+      <h2 id="forward">正向递推</h2>
+      <p>从 \(s\) 到 \(t\) 的最短路，反过来走也是从 \(t\) 到 \(s\) 的最短路。因此确定性图上可以倒过来，从起点往终点推。随机问题没有这个对称，不能这么做。</p>
+      <p>\(\tilde J_k(j)\) 叫 cost-to-arrive：从 \(s\) 走到这一层的状态 \(j\)，目前最短花了多少。</p>
+      <div class="formula">\[\tilde J_N(j)=a^0_{sj},\qquad
+      \tilde J_k(j)=\min_i\big(a^{N-k}_{ij}+\tilde J_{k+1}(i)\big)\]</div>
+      <p>最后 \(\tilde J_0(t)=\min_i(a^N_{it}+\tilde J_1(i))\)。下标和讲义一致：\(\tilde J\) 的时间是倒着数的，数值本身是从起点累加出来的。</p>
+      <div class="work">
+        <h3>同一张两层图，两个方向</h3>
+        <p>第 0 层只有 \(s\)。第 1 层有 \(a,b\)。终点是 \(t\)。边：\(s\to a\) 费用 3，\(s\to b\) 费用 1，\(a\to t\) 费用 1，\(b\to t\) 费用 4。</p>
+        <p>倒推：\(J(a)=1\)，\(J(b)=4\)，\(J(s)=\min(3+1,\ 1+4)=4\)，走 \(s\to a\to t\)。</p>
+        <p>正推：到达 \(a\) 花 3，到达 \(b\) 花 1。到达 \(t\) 是 \(\min(3+1,\ 1+4)=4\)。答案相同，父指针也指向 \(a\)。</p>
+      </div>
+
+      <h2 id="cpa">关键路径</h2>
+      <p>项目计划把「阶段」画成节点，把「一件必须做完才能进入下一阶段的活动」画成边，边权是工期，而且工期为正。阶段 \(i\) 的完成时间是从开工节点到 \(i\) 的所有路径里，工期之和的最大值。图没有环，所以路径有限，这个最大一定存在。</p>
+      <div class="formula">\[T_i=\max_{p:\,1\to i} D_p\]</div>
+      <p>给出这个最大值的路径叫关键路径。关键活动一旦拖延，整个项目就拖延。非关键活动有松弛：把它加长一点，只要不超过关键路径的长度，总工期不变。这是最长路，不是最短路；算法仍是按阶段的动态规划，只是把 min 换成 max。讲义页脚 23–27 讲的是这件事。</p>
+      <div class="work">
+        <h3>三个阶段</h3>
+        <p>节点 1 开工，2 是中间阶段，3 收工。活动 \(1\to 2\) 要 3，\(1\to 3\) 要 4，\(2\to 3\) 要 2。</p>
+        <p>\(T_1=0\)，\(T_2=3\)，\(T_3=\max(4,\ 3+2)=5\)。关键路径是 \(1\to 2\to 3\)。直达的 \(1\to 3\) 有 1 个单位松弛，它不是关键活动。</p>
+      </div>
+
+      <h2 id="hmm">隐马尔可夫</h2>
+      <p>状态走一条马尔可夫链，转移概率 \(p_{ij}\)，但你看不到状态，只看到观测 \(z\)。在未知转移 \(i\to j\) 上看到 \(z\) 的概率是 \(r(z;i,j)\)，各次观测独立。给定观测序列 \(z_1,\ldots,z_N\)，要选一条状态序列，使联合概率最大。</p>
+      <div class="formula">\[P(x_0,\ldots,x_N,z_1,\ldots,z_N)=\pi_{x_0}\prod_{k=1}^{N} p_{x_{k-1}x_k}\,r(z_k;x_{k-1},x_k)\]</div>
+      <p>分母 \(P(z)\) 不依赖你选的序列，所以最大化联合概率即可。取负对数，乘积变成求和，最大化变成最短路：</p>
+      <div class="formula">\[\min\; -\log\pi_{x_0}-\sum_{k=1}^{N}\log\big(p_{x_{k-1}x_k}\,r(z_k;x_{k-1},x_k)\big)\]</div>
+      <p>格子图上，从虚拟起点连到 \(x_0\) 的边长是 \(-\log\pi_{x_0}\)，每一层转移的边长是 \(-\log(p\,r)\)，\(p=0\) 就没有这条边，最后连到虚拟终点的边长是 0。边长都非负。</p>
+      <p>这条最短路用正向动态规划来算，就是 Viterbi。不必等整段观测结束才能动手，新观测来了可以接着推：</p>
+      <div class="formula">\[D_0(x_0)=-\log\pi_{x_0},\qquad
+      D_{k+1}(x_{k+1})=\min_{x_k:\,p>0}\Big(D_k(x_k)-\log\big(p_{x_k x_{k+1}}r(z_{k+1};x_k,x_{k+1})\big)\Big)\]</div>
+      <p>argmin 记下父节点，从最后一层指回去就是估计出的状态序列。讲义页脚 33–37。</p>
 
       <h2 id="label">标签在记什么</h2>
       <p>\(d_i\) 不是最终答案，是「目前已经发现的、从 \(s\) 到 \(i\) 的某条路的长度」。一开始 \(d_s=0\)，其余 \(d_i=\infty\)。UPPER 是目前已发现的、从 \(s\) 到 \(t\) 的最好长度，一开始是 \(\infty\)。</p>
@@ -67,7 +120,8 @@
       <table>
         <thead><tr><th>规则</th><th>在比较什么</th></tr></thead>
         <tbody>
-          <tr><td>任意顺序的 label correcting</td><td>节点可以多次进入 OPEN。上面的图演示用的是先进先出。</td></tr>
+          <tr><td>广度优先，Bellman–Ford</td><td>先进先出：从 OPEN 顶部取出，新节点放到底部。页底的图用的就是这个顺序，节点可以再次进入。</td></tr>
+          <tr><td>深度优先</td><td>后进先出：取出和放入都在顶部。通常更省内存。</td></tr>
           <tr><td>Best-first，也就是 Dijkstra</td><td>每次取出 OPEN 里 \(d_i\) 最小的节点。边权非负时，每个节点最多进一次 OPEN。代价是每次都要找当前最小标签。</td></tr>
           <tr><td>Small-label-first</td><td>新标签不大于 OPEN 当前顶部的标签时，插到顶部；否则插到底部。Large-label-last 再把偏大的顶部节点挪到底部。</td></tr>
           <tr><td>A*</td><td>若 \(h_j\ge 0\) 是 \(j\) 到 \(t\) 的最短距离的下界，把针对 UPPER 的比较改成 \(d_i+a_{ij}+h_j\lt\mathrm{UPPER}\)。下界越紧，被提前丢掉的路越多。</td></tr>
@@ -77,6 +131,9 @@
         <b>卷面英文</b>
         <p>A label \(d_j\) is the length of some path from \(s\) to \(j\) found so far. It is reduced only when \(d_i+a_{ij}\) is strictly smaller than both \(d_j\) and UPPER. A* replaces the test against UPPER by \(d_i+a_{ij}+h_j\), where \(h_j\) is a lower bound on the shortest distance from \(j\) to \(t\).</p>
       </div>
+
+      <h2 id="init">用一条路热启动</h2>
+      <p>默认是 \(d_s=0\)、其余为 \(\infty\)。若手里已经有一条从 \(s\) 到 \(t\) 的路 \(P\)，可以把它写进初值：\(P\) 上的节点用「沿 \(P\) 走到这里的长度」当 \(d_i\)，不在 \(P\) 上的仍是 \(\infty\)，UPPER 取这条路的总长。UPPER 越接近真正的最短长度，能通过 \(\min\{d_j,\mathrm{UPPER}\}\) 检验的节点越少，OPEN 更小。讲义页脚 68–69。</p>
 
       <h2 id="demo">逐步看一条路</h2>
       <p>边：\(1\to 2\) 费用 4，\(1\to 3\) 费用 2，\(2\to 3\) 费用 1，\(2\to 4\) 费用 5，\(3\to 2\) 费用 1，\(3\to 4\) 费用 3。取出顺序是先进先出。圆点上的数是当前标签，绿圈表示还在 OPEN 里。</p>
@@ -120,9 +177,9 @@
       <p>走到最后应看到 UPPER \(=5\)，路是 \(1\to 3\to 4\)。节点 2 的标签会从 4 改成 3，并第二次进入 OPEN。这就是它和 Dijkstra 的差别：这里没有总是先取最小标签，所以标签还可以再降。</p>
       <div class="pager">
         <a href="dp.html">上一章 · 动态规划</a>
-        <a href="fa.html">下一章 · 函数近似</a>
+        <a href="mdp.html">下一章 · 马尔可夫决策</a>
       </div>
-      <p class="foot">对照讲义 2 的 print 版：算法在页脚 50，证明在页脚 57–59，Dijkstra 在页脚 63，A* 在页脚 70。</p>
+      <p class="foot">对照讲义 2 的 print 版：确定性系统与最短路互化在页脚 11–18，正向递推在页脚 21，关键路径在页脚 23–27，Viterbi 在页脚 33–37，label correcting 在页脚 48–50，证明在页脚 57–59，FIFO、LIFO、Dijkstra、SLF 在页脚 62–66，初始化在页脚 68–69，A* 在页脚 70。</p>
     </article>
   </div>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
